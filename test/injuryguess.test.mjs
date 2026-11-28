@@ -75,3 +75,18 @@ test("timelines come from what reporters said", async () => {
   assert.equal(timelineFromText("won't play again in the 2026-27 season", 0, now).tier, "season");
   assert.equal(timelineFromText("was placed on injured reserve Monday.", 0, now), null);
 });
+
+test("best guess from the log, never a head injury, and only with enough data", async () => {
+  const { bestGuess } = await import("../src/lib/injuryguess.mjs");
+  const row = (key, pos = "F", tier = "weeks") => ({ key, area: ["knee", "foot", "groin", "leg"].includes(key) ? "lower" : "upper", pos, tier });
+  const log = [...Array(6)].map(() => row("knee")).concat([row("foot"), row("groin", "G"), row("groin", "G"), row("groin", "G")], [...Array(9)].map(() => row("head")), [row("shoulder")]);
+  const g = bestGuess({ pos: "C" }, { area: "lower", out: { tier: "weeks" } }, log);
+  assert.equal(g.key, "knee");
+  assert.equal(g.level, "best guess");
+  assert.equal(bestGuess({ pos: "G" }, { area: "lower", out: { tier: "weeks" } }, log).key, "groin");
+  const up = bestGuess({ pos: "C" }, { area: "upper", out: null }, log);
+  assert.notEqual(up.key, "head"); // never named without head evidence
+  assert.ok(up.share < 30); // shares count concussions, so the pick isn't oversold
+  assert.ok(up.why.some((w) => /concussions are common/.test(w.text)));
+  assert.equal(bestGuess({ pos: "C" }, { area: "lower", out: null }, log.slice(0, 3)), null); // too little data
+});

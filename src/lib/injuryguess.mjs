@@ -37,6 +37,7 @@ export function specificOf(body) {
 }
 export function areaOf(body) {
   const b = String(body ?? "").toLowerCase();
+  if (/undisclosed|unknown|not disclosed|injury$/.test(b) || b === "") return "any";
   if (/upper/.test(b)) return "upper";
   if (/lower/.test(b)) return "lower";
   const s = specificOf(b);
@@ -123,9 +124,10 @@ export function classify({ inj, texts = [], game = null, now = Date.now() }) {
   const out = outlook(inj, now);
   if (reported) return { area: LABELS[reported].area, reported: { key: reported, name: LABELS[reported].name }, guesses: [], basis: "reported", out };
   if (!area || area === "other") return { area, reported: null, guesses: [], basis: "none", out };
+  const fits = (k) => area === "any" ? LABELS[k]?.area !== "other" : LABELS[k]?.area === area;
 
   const score = {}, why = {};
-  const add = (k, w, ev) => { if (LABELS[k]?.area !== area) return; score[k] = (score[k] ?? 0) + w; (why[k] ??= []).some((e) => e.text === ev.text) || why[k].push(ev); };
+  const add = (k, w, ev) => { if (!fits(k)) return; score[k] = (score[k] ?? 0) + w; (why[k] ??= []).some((e) => e.text === ev.text) || why[k].push(ev); };
   for (const t of texts) {
     for (const [re, w, label] of CLUES) if (re.test(t.text)) for (const [k, v] of Object.entries(w)) add(k, v, { text: label, src: t.src, url: t.url, date: t.date });
     // A reporter naming the body part outright ("Smith (shoulder)", "a knee injury", "hurt his wrist").
@@ -211,7 +213,7 @@ export async function readInjuries(injuries, posts, deps, { now = Date.now(), po
     }
     inj.read = classify({ inj, texts, game, now });
     // AI read (when configured): same evidence, the game events written out as items too. It leads only when it cites evidence.
-    if (deps.ai && inj.read.basis !== "reported" && ["upper", "lower"].includes(inj.read.area)) {
+    if (deps.ai && inj.read.basis !== "reported" && ["upper", "lower", "any"].includes(inj.read.area)) {
       const items = [...texts];
       if (game) {
         items.push({ text: `In his last game before the report (vs ${game.opp}, ${game.date}) he played ${game.toi}${game.leftEarly ? " and his last shift came well before the end of the game" : ", finishing the game"}.`, src: "NHL shift chart", url: `/game/${game.gameId}/`, date: game.date });
@@ -223,6 +225,13 @@ export async function readInjuries(injuries, posts, deps, { now = Date.now(), po
     if (game) inj.read.game = { gameId: game.gameId, date: game.date, opp: game.opp, toi: game.toi, leftEarly: game.leftEarly };
     inj.read.sources = texts.filter((t) => t.url).length;
   });
+  // Grow the log of named injuries, then give every vague injury without evidence a best guess from it.
+  const log = deps.log ? await deps.log(logRows(injuries)) : logRows(injuries);
+  for (const inj of injuries) {
+    if (inj.read?.basis !== "none" || /suspen|contract|personal|illness|non-roster/i.test(`${inj.body} ${inj.status}`)) continue;
+    const g = bestGuess(inj, inj.read, log);
+    if (g) { inj.read.guesses = [g]; inj.read.basis = "base"; inj.read.logSize = inj.read.area === "any" ? log.length : log.filter((r) => r.area === inj.read.area).length; }
+  }
   return injuries;
 }
 
@@ -230,4 +239,47 @@ export async function readInjuries(injuries, posts, deps, { now = Date.now(), po
 export function injurySentences(text, last) {
   if (!text || !last) return [];
   return text.split(/(?<=[.!?”"])\s+/).filter((x) => x.includes(last) && /injur|hurt|left the game|did not return|didn't return|leave the game|helped off|limp|blocked|blocking|protocol|was shaken|went to the locker|went down/i.test(x)).slice(0, 3);
+}
+
+// ---------- Best guess when there's no direct evidence ----------
+// Built from our own log of injuries that were disclosed (team or reporters named the body part): what "upper body" or
+// "lower body" usually turns out to be, adjusted for position and how long he's out. Shown as "best guess", with the counts.
+const posGroup = (pos) => (/^G/i.test(pos ?? "") ? "G" : /^[LR]?D$/i.test(pos ?? "") ? "D" : "F");
+const TIERS = ["day-to-day", "short-term", "weeks", "long-term", "season", "indefinite"];
+const TIER_WORDS = { "day-to-day": "day-to-day", "short-term": "a week or two", weeks: "a few weeks", "long-term": "long term", season: "the season", indefinite: "indefinitely" };
+
+/** Disclosed injuries → log rows (deduped by player + day). */
+export function logRows(injuries) {
+  return injuries.filter((i) => i.read?.basis === "reported" && LABELS[i.read.reported.key]?.area !== "other")
+    .map((i) => ({ k: `${i.id ?? i.name}|${String(i.date ?? "").slice(0, 10)}`, key: i.read.reported.key, area: LABELS[i.read.reported.key].area, pos: posGroup(i.pos), tier: i.read.out?.tier ?? null, date: String(i.date ?? "").slice(0, 10) }));
+}
+
+/** Naive-Bayes pick over the log for one vague injury (pure). Never names a head injury without evidence. */
+export function bestGuess(inj, read, log) {
+  const area = read.area;
+  if (!["upper", "lower", "any"].includes(area)) return null;
+  const rows = area === "any" ? log : log.filter((r) => r.area === area);
+  if (rows.length < 5) return null;
+  // Head counts toward the odds (so shares stay honest) but is never the pick without head evidence.
+  const labels = Object.keys(LABELS).filter((k) => (area === "any" ? LABELS[k].area !== "other" : LABELS[k].area === area));
+  const pos = posGroup(inj.pos), tier = read.out?.tier;
+  const n = (f) => rows.filter(f).length;
+  const scored = labels.map((k) => {
+    const nk = n((r) => r.key === k);
+    let p = (nk + 1) / (rows.length + labels.length);
+    p *= (n((r) => r.key === k && r.pos === pos) + 1) / (nk + 3);
+    if (tier) p *= (n((r) => r.key === k && r.tier === tier) + 1) / (nk + TIERS.length);
+    return { k, p, nk };
+  }).sort((a, b) => b.p - a.p);
+  const total = scored.reduce((s, x) => s + x.p, 0);
+  const head = scored.find((x) => x.k === "head");
+  const picks = scored.filter((x) => x.k !== "head");
+  const top = picks[0], base = [...picks].sort((a, b) => b.nk - a.nk)[0];
+  const share = top.p / total;
+  const kind = area === "any" ? "" : `${area}-body `;
+  const why = [{ text: `${top.nk} of ${rows.length} ${kind}injuries that were later named this season were ${LABELS[top.k].name.toLowerCase()}`, src: "LineCombos injury log", url: null }];
+  if (base.k !== top.k) why.push({ text: `the most common overall is ${LABELS[base.k].name.toLowerCase()} (${base.nk}), but ${pos === "G" ? "goalies" : pos === "D" ? "defencemen" : "forwards"}${tier ? ` out ${tier === "day-to-day" ? "day-to-day" : `for ${TIER_WORDS[tier]}`}` : ""} lean this way`, src: "LineCombos injury log", url: null });
+  else why.push({ text: `adjusted for position (${pos === "G" ? "goalie" : pos === "D" ? "defenceman" : "forward"})${tier ? ` and timeline (${TIER_WORDS[tier]})` : ""}`, src: "LineCombos injury log", url: null });
+  if (head && head.p > top.p) why.push({ text: `concussions are common for ${kind}injuries too (${head.nk} of ${rows.length}), but we only name one when a report points to the head`, src: "LineCombos injury log", url: null });
+  return { key: top.k, name: LABELS[top.k].name, level: "best guess", share: Math.round(share * 100), why, base: true, others: picks.slice(1, 3).map((x) => ({ key: x.k, name: LABELS[x.k].name, share: Math.round((x.p / total) * 100) })) };
 }

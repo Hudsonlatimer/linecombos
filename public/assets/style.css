@@ -1524,3 +1524,5 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); }
 .ir-card > span { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; min-width: 0; }
 .ir-card:hover { border-color: var(--accent); }
 .ir-guess { color: var(--accent); }
+.ir-tag.base { background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--muted); }
+.ir-guess.is-base { color: inherit; font-weight: 600; }

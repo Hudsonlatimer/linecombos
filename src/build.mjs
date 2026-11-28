@@ -3,7 +3,7 @@
 //   node src/build.mjs --fresh  ignore cache
 import fs from "node:fs/promises";
 import path from "node:path";
-import { ROOT, DIST, PUBLIC, CONFIG } from "./lib/paths.mjs";
+import { ROOT, DIST, PUBLIC, CONFIG, DATA } from "./lib/paths.mjs";
 import { stats as httpStats, pool } from "./lib/http.mjs";
 import * as nhl from "./lib/nhl.mjs";
 import { ingest, reportedFor } from "./lib/posts.mjs";
@@ -24,6 +24,16 @@ import * as X from "./render/more-pages.mjs";
 import { readInjuries } from "./lib/injuryguess.mjs";
 import { aiRead, aiClient } from "./lib/injuryai.mjs";
 // The AI injury read runs only with ANTHROPIC_API_KEY set; cached answers are reused either way.
+// Log of injuries whose body part was named (data/injury-log.json, kept a year): the base rates for best guesses.
+const injuryLog = async (rows) => {
+  const file = path.join(DATA, "injury-log.json");
+  let log = []; try { log = JSON.parse(await fs.readFile(file, "utf8")); } catch {}
+  const by = new Map(log.map((r) => [r.k, r])); for (const r of rows) by.set(r.k, { ...by.get(r.k), ...r });
+  const cut = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  log = [...by.values()].filter((r) => !r.date || r.date >= cut);
+  await fs.writeFile(file, JSON.stringify(log));
+  return log;
+};
 const injuryAi = async () => { const client = await aiClient(); return (inj, area, items) => aiRead(inj, area, items, { client }); };
 import * as C from "./lib/contracts.mjs";
 import { draftClass } from "./lib/draft.mjs";
@@ -157,7 +167,7 @@ const [injuries, tx, discipline] = await Promise.all([M.injuries(league.teams, r
 log(`Player safety: ${discipline.length} suspensions and fines`);
 const scratches = M.scratches(T, rosters, injuries);
 // What each vague injury ("upper body") most likely is, from reports, posts and the game he got hurt in.
-await readInjuries(injuries, posts, { playerLanding: nhl.playerLanding, playByPlay: nhl.playByPlay, shiftChart: nhl.shiftChart, recapText: nhl.recapText, ai: await injuryAi() }, { now: Date.parse(site.builtAt), pool });
+await readInjuries(injuries, posts, { playerLanding: nhl.playerLanding, playByPlay: nhl.playByPlay, shiftChart: nhl.shiftChart, recapText: nhl.recapText, ai: await injuryAi(), log: injuryLog }, { now: Date.parse(site.builtAt), pool });
 { const c = injuries.reduce((a, i) => ((a[i.read?.basis ?? "none"] = (a[i.read?.basis ?? "none"] ?? 0) + 1), a), {}); log(`Injury reads: ${JSON.stringify(c)}`); }
 
 log("Cup predictor: simulating seasons");
