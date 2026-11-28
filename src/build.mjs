@@ -326,6 +326,9 @@ for (const t of Object.values(wjc.teams)) await put(`/wjc/${t.code.toLowerCase()
 const gameById = new Map();
 for (const list of Object.values(schedules)) for (const g of list) if (nhl.FINAL.has(g.gameState) && [2, 3].includes(g.gameType)) gameById.set(g.id, g);
 for (const g of league.week.gameWeek.flatMap((d) => d.games)) gameById.set(g.id, g);
+// Team pages link "Preview" for each team's next 5 games, some beyond this week: build those too.
+const upcomingIds = new Set(Object.values(T).flatMap((t) => (t.upcoming ?? []).map((x) => x.id)));
+for (const list of Object.values(schedules)) for (const g of list) if (upcomingIds.has(g.id) && !gameById.has(g.id)) gameById.set(g.id, g);
 const weekGames = [...gameById.values()];
 log(`Gamecenters: ${weekGames.length}`);
 await pool(weekGames, 6, async (g) => {
