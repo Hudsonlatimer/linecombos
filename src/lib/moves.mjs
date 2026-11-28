@@ -9,6 +9,7 @@ export const fixAbbr = (a) => ESPN_ABBR[a] ?? a;
 export const normName = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
 
 // ---------- injuries ----------
+const realNote = (t) => (t && !/^(ir|out|dtd|day-to-day|questionable|ltir|ir-lt)$/i.test(t.trim()) ? t : "");
 export async function injuries(teams, rosters) {
   const r = await get(`${ESPN}/injuries`, { ttl: 30 * 60 });
   const teamBy = Object.fromEntries(teams.map((t) => [normName(t.name), t.abbrev]));
@@ -22,8 +23,10 @@ export async function injuries(teams, rosters) {
       if (!p) { const byLast = roster.filter((x) => normName(x.last) === last); if (byLast.length === 1) p = byLast[0]; }
       out.push({
         id: p?.id ?? null, team: abbr, name: i.athlete.displayName, pos: i.athlete.position?.abbreviation ?? p?.pos ?? "",
-        status: i.status, date: i.date, short: i.shortComment ?? "", long: i.longComment ?? "",
-        body: (i.shortComment?.match(/\(([^)]+)\)/) ?? [])[1] ?? "", returnDate: i.details?.returnDate ?? null,
+        status: i.status, date: i.date, short: realNote(i.shortComment), long: realNote(i.longComment),
+        // The note's "(knee)" when there is one, else the report's own type ("Upper Body"); many notes are just "ir" or "out".
+        body: (i.shortComment?.match(/\(([^)]+)\)/) ?? [])[1] ?? (i.details?.type && !/^other$/i.test(i.details.type) ? i.details.type.toLowerCase() : ""),
+        fantasy: i.details?.fantasyStatus?.abbreviation ?? null, returnDate: i.details?.returnDate ?? null,
       });
     }
   }

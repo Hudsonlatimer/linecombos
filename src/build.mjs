@@ -21,6 +21,10 @@ import { predict } from "./lib/predict.mjs";
 import { gamePredictions } from "./lib/gamepredict.mjs";
 import { predictionsPage } from "./render/predict-pages.mjs";
 import * as X from "./render/more-pages.mjs";
+import { readInjuries } from "./lib/injuryguess.mjs";
+import { aiRead, aiClient } from "./lib/injuryai.mjs";
+// The AI injury read runs only with ANTHROPIC_API_KEY set; cached answers are reused either way.
+const injuryAi = async () => { const client = await aiClient(); return (inj, area, items) => aiRead(inj, area, items, { client }); };
 import * as C from "./lib/contracts.mjs";
 import { draftClass } from "./lib/draft.mjs";
 import { nhlProspectsPage } from "./render/prospect-pages.mjs";
@@ -152,6 +156,9 @@ log("Injuries, transactions, suspensions");
 const [injuries, tx, discipline] = await Promise.all([M.injuries(league.teams, rosters), M.transactions(2014), M.discipline(league.teams)]);
 log(`Player safety: ${discipline.length} suspensions and fines`);
 const scratches = M.scratches(T, rosters, injuries);
+// What each vague injury ("upper body") most likely is, from reports, posts and the game he got hurt in.
+await readInjuries(injuries, posts, { playerLanding: nhl.playerLanding, playByPlay: nhl.playByPlay, shiftChart: nhl.shiftChart, recapText: nhl.recapText, ai: await injuryAi() }, { now: Date.parse(site.builtAt), pool });
+{ const c = injuries.reduce((a, i) => ((a[i.read?.basis ?? "none"] = (a[i.read?.basis ?? "none"] ?? 0) + 1), a), {}); log(`Injury reads: ${JSON.stringify(c)}`); }
 
 log("Cup predictor: simulating seasons");
 const cup = await predict(league, schedules);

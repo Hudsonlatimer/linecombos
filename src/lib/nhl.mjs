@@ -291,3 +291,14 @@ export async function nhlStories(limit = 40) {
     };
   }).filter((s) => s.title && s.kind !== "preview");
 }
+
+/** NHL.com's recap of a game: { url, text } (plain text, used only as evidence for injury reads, never republished). */
+export async function recapText(gameId) {
+  const list = await get(`https://forge-dapi.d3.nhle.com/v2/content/en-us/stories?tags.slug=gameid-${gameId}&$limit=10`, { ttl: 6 * HOUR });
+  const s = (list?.items ?? []).find((x) => (x.tags ?? []).some((t) => t.slug === "game-recap")) ?? null;
+  if (!s) return null;
+  const full = await get(s.selfUrl, { ttl: 7 * DAY });
+  const text = (full?.parts ?? []).filter((p) => p.type === "markdown").map((p) => p.content ?? "").join("\n")
+    .replace(/<forge-entity[^>]*>([\s\S]*?)<\/forge-entity>/g, "$1").replace(/<[^>]+>/g, "").replace(/\]\([^)]*\)/g, "").replace(/[*_#[\]]/g, "");
+  return { url: `https://www.nhl.com/news/${s.slug}`, text };
+}

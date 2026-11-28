@@ -231,7 +231,7 @@ export function teamExtras(ctx, t) {
   const odds = ctx.cup?.odds?.[t.abbrev];
   return `${odds ? `<a class="card odds-card" href="/cup/"><span class="eyebrow">Cup predictor</span><div class="odds-row"><div><b>${P100(odds.playoffs)}</b><span>Playoffs</span></div><div><b>${P100(odds.cup, 1)}</b><span>Stanley Cup</span></div><div><b>${odds.pts}</b><span>Proj. points</span></div></div></a>` : ""}
   <section class="card"><h2>Injuries &amp; scratches</h2>
-    ${inj.map((i) => `<div class="inj-row"><span class="pill ${injClass(i.status)}">${esc(INJ_SHORT[i.status] ?? i.status)}</span><div><b>${plink(ctx, i.id, i.name)}</b> <span class="muted small">${esc(i.pos)}${i.body ? ` · ${esc(i.body)}` : ""}</span><div class="muted small">${esc(i.short)}</div></div></div>`).join("")}
+    ${inj.map((i) => `<div class="inj-row"><span class="pill ${injClass(i.status)}">${esc(INJ_SHORT[i.status] ?? i.status)}</span><div><b>${plink(ctx, i.id, i.name)}</b> <span class="muted small">${esc(i.pos)}${i.body ? ` · ${esc(i.body)}` : ""}</span>${i.short ? `<div class="muted small">${esc(i.short)}</div>` : ""}${injRead(ctx, i)}</div></div>`).join("")}
     ${scr.length ? `<h3>Scratched last game</h3><p class="small">${scr.map((s) => plink(ctx, s.id, `${s.first} ${s.last}`)).join(", ")}</p>` : ""}
     ${!inj.length && !scr.length ? `<p class="empty">No injuries reported.</p>` : ""}
     <a class="more" href="/injuries/">All teams →</a></section>
@@ -393,6 +393,20 @@ export function profilePage(ctx, p) {
 }
 
 // ---------- injuries & scratches ----------
+// "Our read" on a vague injury: the most likely injury with the evidence behind it (from src/lib/injuryguess.mjs).
+const OUT_TIER = { "day-to-day": "day-to-day", "short-term": "about 1–2 weeks", weeks: "a few weeks", "long-term": "long term" };
+function injRead(ctx, i) {
+  const r = i.read; if (!r) return "";
+  const back = i.returnDate && r.out?.days != null && r.out.days >= 0 ? ` · expected back around ${esc(fmtDate(i.returnDate.slice(0, 10), { month: "short", day: "numeric" }))}` : "";
+  const outTxt = r.out?.tier ? `<span class="muted small">Timeline: ${OUT_TIER[r.out.tier]}${back}</span>` : "";
+  if (!r.guesses?.length) return outTxt ? `<div class="inj-read-line">${outTxt}</div>` : "";
+  const ev = (e) => `<li>${esc(e.text.length > 160 ? clip(e.text, 160) : e.text)} <span class="muted">— ${e.url ? `<a href="${attr(e.url)}"${e.url.startsWith("http") ? ' target="_blank" rel="noopener nofollow"' : ""}>${esc(e.src)}</a>` : esc(e.src)}${e.date ? `, ${ago(e.date)}` : ""}</span></li>`;
+  const [g, alt] = r.guesses;
+  return `<details class="inj-read"><summary><span class="ir-tag${g.ai ? " ai" : ""}">${g.ai ? "AI read" : "Our read"}</span> <b>${esc(g.name)}</b> <span class="muted">${g.level}</span>${alt ? ` <span class="muted small">· or ${esc(alt.name.toLowerCase())}</span>` : ""}</summary>
+    ${g.reason ? `<p class="small">${esc(g.reason)}</p>` : ""}<ul class="ir-why">${g.why.map(ev).join("")}</ul>${alt ? `<p class="small muted">Also possible: ${esc(alt.name)}</p><ul class="ir-why">${alt.why.map(ev).join("")}</ul>` : ""}
+    <p class="muted small">An estimate from the evidence above, not a team report. The team has only said “${esc(i.body)}”.</p></details>${outTxt ? `<div class="inj-read-line">${outTxt}</div>` : ""}`;
+}
+
 export function injuriesPage(ctx) {
   const teams = Object.values(ctx.T).sort((a, b) => a.name.localeCompare(b.name));
   const all = ctx.injuries;
@@ -400,15 +414,18 @@ export function injuriesPage(ctx) {
   const body = `<h1>Injuries &amp; scratches</h1>
   <p class="lede">Every NHL injury from the league-wide report, plus the healthy players who sat out each team's last game. Players not on the ice last game who aren't on the injury report are listed as scratches.</p>
   <div class="statbox slim"><div><span>Injured</span><b>${all.length}</b></div><div><span>Injured reserve</span><b>${count(/reserve/i)}</b></div><div><span>Day-to-day</span><b>${count(/day/i)}</b></div><div><span>Scratched last game</span><b>${Object.values(ctx.scratches).flat().filter((s) => !s.injury).length}</b></div></div>
+  ${(() => { const reads = all.filter((i) => i.read?.guesses?.length); return reads.length ? `<section class="card inj-reads"><h2>Injury reads <span class="muted small">what “upper body” and “lower body” most likely mean</span></h2>
+    <p class="small muted">Teams rarely say what an injury is. We read the injury report notes, reporters' posts, the NHL.com recap and the play-by-play of the game he got hurt in, and name the most likely injury only when that evidence points to one. Tap a player for the evidence. Estimates, not team reports.</p>
+    <div class="ir-list">${reads.map((i) => { const t = ctx.T[i.team]; const g = i.read.guesses[0]; return `<a class="ir-card" href="#${attr(i.team)}">${t ? logo(t, 20) : ""}<span><b>${esc(i.name)}</b><span class="muted small">${esc(i.body)} → </span><b class="ir-guess">${esc(g.name)}</b> <span class="muted small">${g.level}${g.ai ? " · AI" : ""}</span></span></a>`; }).join("")}</div></section>` : ""; })()}
   <div class="filters"><select class="team-jump" aria-label="Jump to team" onchange="location.hash=this.value"><option value="">Jump to team</option>${teams.map((t) => `<option value="${t.abbrev}">${esc(t.name)}</option>`).join("")}</select></div>
   <div class="inj-grid">${teams.map((t) => {
     const inj = ctx.injByTeam[t.abbrev] ?? [], scr = (ctx.scratches[t.abbrev] ?? []).filter((s) => !s.injury);
     return `<section class="card" id="${t.abbrev}"><h2><a href="${teamUrl(t)}">${logo(t, 22)} ${esc(t.name)}</a> <span class="muted small">${inj.length} injured</span></h2>
-      ${inj.map((i) => `<div class="inj-row"><span class="pill ${injClass(i.status)}">${esc(INJ_SHORT[i.status] ?? i.status)}</span><div><b>${plink(ctx, i.id, i.name)}</b> <span class="muted small">${esc(i.pos)}${i.body ? ` · ${esc(i.body)}` : ""} · ${esc(fmtDate(i.date.slice(0, 10), { month: "short", day: "numeric" }))}</span><div class="muted small">${esc(i.short)}</div></div></div>`).join("") || `<p class="empty">No injuries reported.</p>`}
+      ${inj.map((i) => `<div class="inj-row"><span class="pill ${injClass(i.status)}">${esc(INJ_SHORT[i.status] ?? i.status)}</span><div><b>${plink(ctx, i.id, i.name)}</b> <span class="muted small">${esc(i.pos)}${i.body ? ` · ${esc(i.body)}` : ""} · ${esc(fmtDate(i.date.slice(0, 10), { month: "short", day: "numeric" }))}</span>${i.short ? `<div class="muted small">${esc(i.short)}</div>` : ""}${injRead(ctx, i)}</div></div>`).join("") || `<p class="empty">No injuries reported.</p>`}
       ${scr.length ? `<h3>Scratched last game${t.last ? ` (${esc(fmtDate(t.last.date, { month: "short", day: "numeric" }))} ${t.last.home ? "vs" : "@"} ${esc(t.last.opp)})` : ""}</h3><p class="small">${scr.map((s) => `${plink(ctx, s.id, `${s.first} ${s.last}`)} <span class="muted">${esc(s.pos)}</span>`).join(" · ")}</p>` : ""}
     </section>`;
   }).join("")}</div>
-  <p class="muted small">Injury data: ESPN's public injury report, refreshed every build. Scratches: worked out from each team's roster vs. who dressed in their last game.</p>`;
+  <p class="muted small">Injury data: ESPN's public injury report, refreshed every build. Injury reads: our own estimates from that report, reporters' posts, NHL.com recaps and NHL play-by-play and shift data. Scratches: worked out from each team's roster vs. who dressed in their last game.</p>`;
   return page({ site: ctx.site, title: "NHL injuries & scratches", description: "Every NHL injury and healthy scratch by team: injured reserve, day-to-day, and who sat out last game.", path: "/injuries/", active: "/injuries/", body });
 }
 

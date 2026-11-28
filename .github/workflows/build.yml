@@ -53,6 +53,8 @@ jobs:
           path: .cache
           key: nhl-cache-${{ github.run_id }}
           restore-keys: nhl-cache-
+      - run: npm ci --no-audit --no-fund
+        if: steps.gap.outputs.skip != 'true'
       - run: npm test
         if: steps.gap.outputs.skip != 'true'
       - name: Build site
@@ -61,6 +63,8 @@ jobs:
         env:
           LIVE_API: ${{ secrets.LIVE_API }}
           X_FEED_URL: ${{ secrets.X_FEED_URL }}
+          # Optional: turns on the AI injury read. Without it the evidence-based read is used.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - name: Save collected posts
         if: steps.gap.outputs.skip != 'true'
         run: |
