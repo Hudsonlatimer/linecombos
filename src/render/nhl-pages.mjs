@@ -291,7 +291,7 @@ export function teamPage(ctx, t) {
   <section class="team-head"${t.accent ? ` style="--team:${attr(t.accent)}"` : ""}>
     <div class="th-logo">${logo(t, 72)}</div>
     <div class="th-main"><h1>${esc(t.name)} <span class="fav-slot" data-team="${attr(t.abbrev)}"></span></h1>
-      <p class="muted">${esc(t.record)} · ${t.pts} pts · ${esc(t.div)} #${t.divSeq} · L10 ${esc(t.l10)}${t.streak ? ` · ${esc(t.streak)}` : ""}</p>
+      <p class="muted" data-rec="${attr(t.abbrev)}">${esc(t.record)} · ${t.pts} pts · ${esc(t.div)} #${t.divSeq} · L10 ${esc(t.l10)}${t.streak ? ` · ${esc(t.streak)}` : ""}</p>
       ${nextG ? `<p class="next">Next: ${nextG.home ? "vs" : "@"} <b>${esc(nextG.opp)}</b> · ${["LIVE", "CRIT"].includes(nextG.state) ? '<span class="live-dot">Live now</span>' : `${esc(fmtDate(nextG.date))} ${localTime(nextG.startUTC)}`} ${nextG.b2b ? pill("Back-to-back", "warn") : ""}</p>` : ""}
     </div>
     <button class="fav" data-fav="${attr(t.abbrev)}" aria-pressed="false" title="Pin as my team">★ <span>My team</span></button>
@@ -313,7 +313,7 @@ export function teamPage(ctx, t) {
       <section class="card"><h2>${esc(t.common)} news</h2>${teamNews.map((p) => newsItem(ctx, p, { compact: true })).join("") || `<p class="empty">No posts in the last two weeks.</p>`}</section>
     </aside>
   </div>`;
-  return page({ site: ctx.site, title: `${t.name} lines, roster stats & goalies`, description: `${t.name} line combinations, roster stats (scoring, advanced, special teams, faceoffs) and starting goalie, from real ice time${L ? ` (last game ${L.date} vs ${L.opp})` : ""}.`, path: teamUrl(t), active: "/nhl/", body, scripts: ["/assets/roster.js"] });
+  return page({ site: ctx.site, title: `${t.name} lines, roster stats & goalies`, description: `${t.name} line combinations, roster stats (scoring, advanced, special teams, faceoffs) and starting goalie, from real ice time${L ? ` (last game ${L.date} vs ${L.opp})` : ""}.`, path: teamUrl(t), active: "/nhl/", body, scripts: ["/assets/roster.js", "/assets/statslive.js"] });
 }
 
 // ---------- Goalies ----------
@@ -330,14 +330,14 @@ export function goaliesPage(ctx) {
     const id = t.live?.goalie ?? rep?.goalie?.parsed.goalie ?? t.goalies.projected;
     const s = sv[id];
     const st = t.goalies.starts.find((x) => x.id === id);
-    rows.push(`<tr><td><a class="team-cell" href="${teamUrl(t)}">${logo(t, 22)}${esc(t.abbrev)}</a></td><td>${abbr === g.homeTeam.abbrev ? "vs" : "@"} ${esc(opp)}</td>
+    rows.push(`<tr${id ? ` data-gid="${attr(id)}"` : ""}><td><a class="team-cell" href="${teamUrl(t)}">${logo(t, 22)}${esc(t.abbrev)}</a></td><td>${abbr === g.homeTeam.abbrev ? "vs" : "@"} ${esc(opp)}</td>
       <td>${id ? pname(ctx, id, null) : "—"}</td><td>${t.live?.goalie ? stage("confirmed") : rep?.goalie ? stage("confirmed") : stage("projected")}${t.next?.b2b ? " " + pill("B2B", "warn") : ""}</td><td class="src-cell">${goalieSource(ctx, t, rep).replace(/^Source: /, "")}</td>
-      <td class="n">${st ? `${st.starts}/${t.goalies.window}` : "—"}</td><td class="n">${s ? pct(s.savePct) : "—"}</td><td class="n">${s ? Number(s.goalsAgainstAverage).toFixed(2) : "—"}</td><td class="n">${s ? `${s.wins}-${s.losses}-${s.otLosses}` : "—"}</td><td>${localTime(g.startTimeUTC)}</td></tr>`);
+      <td class="n">${st ? `${st.starts}/${t.goalies.window}` : "—"}</td><td class="n" data-k="sv">${s ? pct(s.savePct) : "—"}</td><td class="n" data-k="gaa">${s ? Number(s.goalsAgainstAverage).toFixed(2) : "—"}</td><td class="n" data-k="rec">${s ? `${s.wins}-${s.losses}-${s.otLosses}` : "—"}</td><td>${localTime(g.startTimeUTC)}</td></tr>`);
   }
   const body = `<h1>Starting goalies: ${esc(label)}</h1>
   <p class="lede">Every starter is either <b>Confirmed</b> (announced by a reporter or team account, linked to the post, or already in net) or <b>Projected</b>. Everything else is our projection from the NHL's own box scores: last game's starter, unless it's the second night of a back-to-back. The Source column links the exact game each projection is based on.</p>
-  <div class="card"><div class="table-wrap"><table class="tbl sortable"><thead><tr><th>Team</th><th>Opp</th><th>Goalie</th><th>Status</th><th>Source</th><th class="n">Starts L10</th><th class="n">SV%</th><th class="n">GAA</th><th class="n">W-L-OT</th><th>Start</th></tr></thead><tbody>${rows.join("") || `<tr><td colspan="10" class="empty">No games.</td></tr>`}</tbody></table></div></div>`;
-  return page({ site: ctx.site, title: "Starting goalies tonight", description: "Projected and reported NHL starting goalies for tonight's games, with back-to-back flags and recent start share.", path: "/goalies/", active: "/goalies/", body });
+  <div class="card" data-season="${attr(ctx.league.seasonId)}"><div class="table-wrap"><table class="tbl sortable"><thead><tr><th>Team</th><th>Opp</th><th>Goalie</th><th>Status</th><th>Source</th><th class="n">Starts L10</th><th class="n">SV%</th><th class="n">GAA</th><th class="n">W-L-OT</th><th>Start</th></tr></thead><tbody>${rows.join("") || `<tr><td colspan="10" class="empty">No games.</td></tr>`}</tbody></table></div><p class="muted small" id="goalies-live"></p></div>`;
+  return page({ site: ctx.site, title: "Starting goalies tonight", description: "Projected and reported NHL starting goalies for tonight's games, with back-to-back flags and recent start share.", path: "/goalies/", active: "/goalies/", body, scripts: ["/assets/statslive.js"] });
 }
 
 // ---------- News ----------
@@ -425,10 +425,10 @@ export function statsPage(ctx) {
   </div>
   ${edge ? `<h2 class="section-h">NHL EDGE tracking</h2><div class="edge-grid">${edge}</div>` : ""}
   <h2 class="section-h">Skaters</h2>
-  <div class="card"><div class="table-wrap"><table class="tbl sortable" id="skaters"><thead><tr><th>Player</th><th>Team</th><th>Pos</th><th class="n">GP</th><th class="n">G</th><th class="n">A</th><th class="n">P</th><th class="n">P/GP</th><th class="n">PPP</th><th class="n">SOG</th><th class="n">SH%</th><th class="n">+/-</th><th class="n">TOI</th></tr></thead><tbody>
-  ${sk.map((s) => `<tr><td><a href="${playerUrl(s.playerId)}">${esc(s.skaterFullName)}</a></td><td>${esc(String(s.teamAbbrevs).split(",").at(-1))}</td><td>${esc(s.positionCode)}</td><td class="n">${s.gamesPlayed}</td><td class="n">${s.goals}</td><td class="n">${s.assists}</td><td class="n"><b>${s.points}</b></td><td class="n">${Number(s.pointsPerGame).toFixed(2)}</td><td class="n">${s.ppPoints}</td><td class="n">${s.shots}</td><td class="n">${s.shootingPct != null ? (s.shootingPct * 100).toFixed(1) : "—"}</td><td class="n">${signed(s.plusMinus)}</td><td class="n">${mmss(s.timeOnIcePerGame)}</td></tr>`).join("")}
-  </tbody></table></div><p class="muted small">Top 150 by points. Click a column to sort.</p></div>`;
-  return page({ site: ctx.site, title: "NHL stats & leaders", description: "NHL scoring and goalie leaders, NHL EDGE tracking leaders and a sortable skater table.", path: "/stats/", active: "/stats/", body });
+  <div class="card"><div class="table-wrap"><table class="tbl sortable" id="skaters" data-live data-season="${attr(ctx.league.seasonId)}"><thead><tr><th>Player</th><th>Team</th><th>Pos</th><th class="n">GP</th><th class="n">G</th><th class="n">A</th><th class="n">P</th><th class="n">P/GP</th><th class="n">PPP</th><th class="n">SOG</th><th class="n">SH%</th><th class="n">+/-</th><th class="n">TOI</th></tr></thead><tbody>
+  ${sk.map((s) => `<tr data-pid="${s.playerId}"><td><a href="${playerUrl(s.playerId)}">${esc(s.skaterFullName)}</a></td><td>${esc(String(s.teamAbbrevs).split(",").at(-1))}</td><td>${esc(s.positionCode)}</td><td class="n">${s.gamesPlayed}</td><td class="n">${s.goals}</td><td class="n">${s.assists}</td><td class="n"><b>${s.points}</b></td><td class="n">${Number(s.pointsPerGame).toFixed(2)}</td><td class="n">${s.ppPoints}</td><td class="n">${s.shots}</td><td class="n">${s.shootingPct != null ? (s.shootingPct * 100).toFixed(1) : "—"}</td><td class="n">${signed(s.plusMinus)}</td><td class="n">${mmss(s.timeOnIcePerGame)}</td></tr>`).join("")}
+  </tbody></table></div><p class="muted small">Top 150 by points. Click a column to sort. <span id="stats-live"></span></p></div>`;
+  return page({ site: ctx.site, title: "NHL stats & leaders", description: "NHL scoring and goalie leaders, NHL EDGE tracking leaders and a sortable skater table.", path: "/stats/", active: "/stats/", body, scripts: ["/assets/statslive.js"] });
 }
 
 // ---------- Prospects ----------
