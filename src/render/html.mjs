@@ -55,9 +55,10 @@ export function page({ site, title, description, path, body, active, scripts = [
 <meta property="og:type" content="website">
 <meta property="og:url" content="${attr(canonical)}">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#f4f6fa" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#07090e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#050505" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -74,7 +75,7 @@ ${head}
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap top-row">
-    <a class="brand" href="/" aria-label="${attr(site.name)} home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>${esc(site.name)}</a>
+    <a class="brand" href="/" aria-label="${attr(site.name)} home"><img class="brand-logo" src="/assets/logo-f5.svg" alt="" width="64" height="25">${esc(site.name)}</a>
     <button class="search-btn" id="q-open" type="button" aria-haspopup="dialog" aria-controls="palette">
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       <span>Search any player, ever</span><kbd>⌘K</kbd>
