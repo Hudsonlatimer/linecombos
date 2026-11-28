@@ -9,7 +9,7 @@ export const fixAbbr = (a) => ESPN_ABBR[a] ?? a;
 export const normName = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
 
 // ---------- injuries ----------
-const realNote = (t) => (t && !/^(ir|out|dtd|day-to-day|questionable|ltir|ir-lt)$/i.test(t.trim()) ? t : "");
+const realNote = (t) => (t && !/^(ir|out|dtd|day-to-day|questionable|ltir|ir-lt|ir-nr|suspension|suspended|nr)$/i.test(t.trim()) ? t : "");
 export async function injuries(teams, rosters) {
   const r = await get(`${ESPN}/injuries`, { ttl: 30 * 60 });
   const teamBy = Object.fromEntries(teams.map((t) => [normName(t.name), t.abbrev]));

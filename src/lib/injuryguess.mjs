@@ -148,9 +148,33 @@ export function outlook(inj, now = Date.now()) {
   const from = Date.parse(inj.date ?? ""), to = Date.parse(inj.returnDate ?? "");
   const days = Number.isFinite(to) ? Math.round((to - now) / 864e5) : null;
   const sinceDays = Number.isFinite(from) ? Math.max(0, Math.round((now - from) / 864e5)) : null;
+  // What the reporters said beats the feed's flags and placeholder return dates.
+  const said = timelineFromText(`${inj.short ?? ""} ${inj.long ?? ""}`, from, now);
+  if (said) return { days, sinceDays, ...said };
   const lt = /LTIR|IR-LT|long/i.test(inj.status ?? "") || /IR-LT/.test(inj.fantasy ?? "");
   const tier = lt ? "long-term" : days == null ? null : days <= 3 ? "day-to-day" : days <= 14 ? "short-term" : days <= 42 ? "weeks" : "long-term";
-  return { days, sinceDays, tier };
+  return { days, sinceDays, tier, said: null };
+}
+
+const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+/** "4-6 weeks", "approximately three months", "week-to-week", "season-ending"… → { tier, said } or null. */
+export function timelineFromText(text, from, now = Date.now()) {
+  const t = String(text ?? "");
+  if (!t.trim()) return null;
+  if (/season-ending|won'?t play again|out for the (?:rest of the )?season|remainder of the season/i.test(t)) return { tier: "season", said: "out for the season" };
+  const n = (s) => NUM[s?.toLowerCase()] ?? Number(s);
+  const m = t.match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)(?:\s*(?:-|–|to)\s*(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve))?\s+(day|week|month)s?\b/i);
+  if (m && /miss|out|sidelined|recover|absence|expected|approximately|about|re-assessed|reassessed/i.test(t)) {
+    const lo = n(m[1]), hi = m[2] ? n(m[2]) : lo, unit = m[3].toLowerCase();
+    const perUnit = unit === "day" ? 1 : unit === "week" ? 7 : 30.4;
+    const left = Number.isFinite(from) ? (from + hi * perUnit * 864e5 - now) / 864e5 : hi * perUnit;
+    const tier = left <= 3 ? "day-to-day" : left <= 14 ? "short-term" : left <= 42 ? "weeks" : "long-term";
+    return { tier, said: `${lo}${hi !== lo ? `–${hi}` : ""} ${unit}${hi > 1 ? "s" : ""}` };
+  }
+  if (/week-to-week/i.test(t)) return { tier: "weeks", said: "week-to-week" };
+  if (/day-to-day|game-time decision|he's close|by the weekend|short term|doubtful|questionable|could return|expected to (?:play|return)|cleared to/i.test(t)) return { tier: "day-to-day", said: "close to returning" };
+  if (/indefinitely|no timetable|not close to returning|isn'?t close/i.test(t)) return { tier: "indefinite", said: "no timetable" };
+  return null;
 }
 
 /**

@@ -66,3 +66,12 @@ test("hits and boards alone never name a concussion", () => {
   const r = classify({ inj: inj("upper body"), texts: [{ text: "He went hard into the boards in the second period.", src: "NHL.com game recap" }] });
   assert.ok(!r.guesses.some((g) => g.key === "head"));
 });
+
+test("timelines come from what reporters said", async () => {
+  const { timelineFromText } = await import("../src/lib/injuryguess.mjs");
+  const now = Date.parse("2026-11-28");
+  assert.equal(timelineFromText("Kovacevic is expected to be sidelined for 4-6 weeks", Date.parse("2026-11-17"), now).said, "4–6 weeks");
+  assert.equal(timelineFromText("\"He's close. Would love to see him in by the weekend.\"", Date.parse("2026-11-25"), now).tier, "day-to-day");
+  assert.equal(timelineFromText("won't play again in the 2026-27 season", 0, now).tier, "season");
+  assert.equal(timelineFromText("was placed on injured reserve Monday.", 0, now), null);
+});
