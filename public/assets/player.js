@@ -37,7 +37,7 @@
 
   function basic(p) {
     const [first, ...rest] = p.name.split(" ");
-    document.title = `${p.name} · LineCombos`;
+    document.title = `${p.name} · Full Strength`;
     root.innerHTML = hero(`https://assets.nhle.com/mugs/nhl/latest/${id}.png`, first, rest.join(" "), `${esc(POS[p.positionCode] ?? p.positionCode ?? "")} ${p.active ? '<span class="pill ok">Active</span>' : ""}`, [
       ["From", [p.birthCity, p.birthStateProvince, p.birthCountry].filter(Boolean).join(", ")],
       p.height && ["Size", `${p.height} · ${p.weightInPounds} lb`],
@@ -49,7 +49,7 @@
   function full(l) {
     const first = l.firstName?.default ?? "", last = l.lastName?.default ?? "";
     const g = l.position === "G";
-    document.title = `${first} ${last} · LineCombos`;
+    document.title = `${first} ${last} · Full Strength`;
     const rows = (l.seasonTotals ?? []).filter((s) => s.gameTypeId === 2);
     const head = g ? ["Season", "Team", "League", "GP", "W", "L", "GAA", "SV%"] : ["Season", "Team", "League", "GP", "G", "A", "P", "PIM"];
     const cell = (s) => g ? [s.gamesPlayed, s.wins, s.losses, s.goalsAgainstAvg != null ? Number(s.goalsAgainstAvg).toFixed(2) : "", s.savePctg != null ? Number(s.savePctg).toFixed(3).replace(/^0/, "") : ""]

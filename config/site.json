@@ -1,6 +1,6 @@
 {
-  "name": "LineCombos",
-  "tagline": "Hockey lineups from first rumour to final ice time",
+  "name": "Full Strength",
+  "tagline": "NHL lineups, news, injuries and stats, all in one place",
   "url": "https://linecombos.vercel.app",
   "liveApi": "",
   "_liveApi": "URL of the deployed Cloudflare Worker (worker/), e.g. https://linecombos-live.yourname.workers.dev. Leave empty to show build-time snapshots only."

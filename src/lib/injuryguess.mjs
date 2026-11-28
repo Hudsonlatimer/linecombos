@@ -277,9 +277,9 @@ export function bestGuess(inj, read, log) {
   const top = picks[0], base = [...picks].sort((a, b) => b.nk - a.nk)[0];
   const share = top.p / total;
   const kind = area === "any" ? "" : `${area}-body `;
-  const why = [{ text: `${top.nk} of ${rows.length} ${kind}injuries that were later named this season were ${LABELS[top.k].name.toLowerCase()}`, src: "LineCombos injury log", url: null }];
-  if (base.k !== top.k) why.push({ text: `the most common overall is ${LABELS[base.k].name.toLowerCase()} (${base.nk}), but ${pos === "G" ? "goalies" : pos === "D" ? "defencemen" : "forwards"}${tier ? ` out ${tier === "day-to-day" ? "day-to-day" : `for ${TIER_WORDS[tier]}`}` : ""} lean this way`, src: "LineCombos injury log", url: null });
-  else why.push({ text: `adjusted for position (${pos === "G" ? "goalie" : pos === "D" ? "defenceman" : "forward"})${tier ? ` and timeline (${TIER_WORDS[tier]})` : ""}`, src: "LineCombos injury log", url: null });
-  if (head && head.p > top.p) why.push({ text: `concussions are common for ${kind}injuries too (${head.nk} of ${rows.length}), but we only name one when a report points to the head`, src: "LineCombos injury log", url: null });
+  const why = [{ text: `${top.nk} of ${rows.length} ${kind}injuries that were later named this season were ${LABELS[top.k].name.toLowerCase()}`, src: "Full Strength injury log", url: null }];
+  if (base.k !== top.k) why.push({ text: `the most common overall is ${LABELS[base.k].name.toLowerCase()} (${base.nk}), but ${pos === "G" ? "goalies" : pos === "D" ? "defencemen" : "forwards"}${tier ? ` out ${tier === "day-to-day" ? "day-to-day" : `for ${TIER_WORDS[tier]}`}` : ""} lean this way`, src: "Full Strength injury log", url: null });
+  else why.push({ text: `adjusted for position (${pos === "G" ? "goalie" : pos === "D" ? "defenceman" : "forward"})${tier ? ` and timeline (${TIER_WORDS[tier]})` : ""}`, src: "Full Strength injury log", url: null });
+  if (head && head.p > top.p) why.push({ text: `concussions are common for ${kind}injuries too (${head.nk} of ${rows.length}), but we only name one when a report points to the head`, src: "Full Strength injury log", url: null });
   return { key: top.k, name: LABELS[top.k].name, level: "best guess", share: Math.round(share * 100), why, base: true, others: picks.slice(1, 3).map((x) => ({ key: x.k, name: LABELS[x.k].name, share: Math.round((x.p / total) * 100) })) };
 }

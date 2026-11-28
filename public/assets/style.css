@@ -1,4 +1,4 @@
-/* LineCombos — "arena at night" design system.
+/* Full Strength — "arena at night" design system.
    Dark by default when the OS is dark; a crisp light theme otherwise. Display type is a condensed
    scoreboard face for headlines and numbers; Inter for reading; JetBrains Mono for slots and jersey numbers. */
 
@@ -841,7 +841,7 @@ main.wrap { padding-top: 22px; padding-bottom: 72px; }
 @media (max-width: 720px) { main.wrap { padding-top: 16px; padding-bottom: 56px; } }
 
 /* =====================================================================
-   BoardUI theme layer: LineCombos re-skinned on BoardUI's free (MIT) design tokens
+   BoardUI theme layer: Full Strength re-skinned on BoardUI's free (MIT) design tokens
    (boardui.com): Inter / Inter Display, neutral greys, white cards with hairline borders,
    blue accent with a 500 to 600 gradient on primary controls, 10px / 20px radii, soft shadows,
    pill navigation, pastel status chips. Overrides the tokens above; components follow them.

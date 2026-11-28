@@ -728,12 +728,12 @@ export function readerPage(ctx) {
   const url = "https://www.nhl.com/news/" + slug;
   const s = JSON.parse(document.getElementById("rd-data").textContent).find((x) => x.slug === slug);
   const t = document.getElementById("rd-title");
-  if (s) { t.innerHTML = '<span class="pill info">' + s.kind + "</span>" + s.logos + "<b></b>"; t.querySelector("b").textContent = s.title; document.title = s.title + " · LineCombos"; }
+  if (s) { t.innerHTML = '<span class="pill info">' + s.kind + "</span>" + s.logos + "<b></b>"; t.querySelector("b").textContent = s.title; document.title = s.title + " · Full Strength"; }
   document.getElementById("rd-out").href = url;
   frame.src = url;
   const fit = () => { frame.style.height = Math.max(420, innerHeight - frame.getBoundingClientRect().top - scrollY) + "px"; };
   fit(); addEventListener("resize", fit);
 })();
 </script>`;
-  return page({ site: ctx.site, title: "News", description: "NHL.com stories on LineCombos", path: "/news/read/", body, active: "news" });
+  return page({ site: ctx.site, title: "News", description: "NHL.com stories on Full Strength", path: "/news/read/", body, active: "news" });
 }

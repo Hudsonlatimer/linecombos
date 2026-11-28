@@ -536,7 +536,7 @@ export function gamePage(ctx, g, snapshot) {
 // ---------- About ----------
 export function aboutPage(ctx) {
   const body = `<article class="prose">
-  <h1>How LineCombos works</h1>
+  <h1>How Full Strength works</h1>
   <p>Every lineup on the site carries a label that tells you how much to trust it:</p>
   <ul>
     <li>${stage("projected")} Our projection. For NHL teams that's last game's actual lines. For the World Juniors it's our model.</li>
@@ -553,7 +553,7 @@ export function aboutPage(ctx) {
   <h2>The World Juniors model</h2>
   <p>Each player gets a score: points per game, adjusted for league strength (NHL-equivalency style factors), shrunk toward zero for small samples, plus a bonus for draft position and for being in the oldest eligible birth year. Forwards fill four lines (centres at centre, wings by side), defence pairs balance left and right shots, the power play takes the top offensive scorers, and the goalie with the best league-adjusted save percentage starts. NHL regulars are left out until a roster names them, since NHL teams rarely loan players.</p>
   <h2>Not affiliated</h2>
-  <p>LineCombos is an independent fan site. Not affiliated with the NHL, NHLPA, IIHF or any team. Team names and logos belong to their owners.</p>
+  <p>Full Strength is an independent fan site. Not affiliated with the NHL, NHLPA, IIHF or any team. Team names and logos belong to their owners.</p>
   </article>`;
-  return page({ site: ctx.site, title: "How it works", description: "How LineCombos builds lineups: shift data, reporter posts, and the World Juniors model.", path: "/about/", active: "", body });
+  return page({ site: ctx.site, title: "How it works", description: "How Full Strength builds lineups: shift data, reporter posts, and the World Juniors model.", path: "/about/", active: "", body });
 }
