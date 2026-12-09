@@ -50,7 +50,7 @@ export async function loadWjcConfig() {
       t.flagEmoji = t.flag;
       const iso2 = [...t.flag].map((c) => String.fromCharCode(c.codePointAt(0) - 0x1f1e6 + 97)).join("");
       t.iso2 = iso2;
-      t.flag = `<img class="flag-img" src="https://flagcdn.com/w40/${iso2}.png" srcset="https://flagcdn.com/w80/${iso2}.png 2x" alt="${t.flagEmoji}" width="20" height="14" loading="lazy">`;
+      t.flag = `<img class="flag-img" src="/assets/flags/${iso2}.png" alt="${t.flagEmoji}" width="20" height="14">`; // self-hosted: no third-party request, nothing lazy to go missing
     }
     rosters[t.code] = chooseRoster(await readJson(path.join(CONFIG, "wjc", "rosters", `${t.code}.json`), null), wiki[t.code]);
     lines[t.code] = await readJson(path.join(CONFIG, "wjc", "lines", `${t.code}.json`), null);

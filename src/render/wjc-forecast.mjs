@@ -82,9 +82,9 @@ export function bracketPage(ctx) {
     <p class="lede">We play the whole tournament ${F.sims.toLocaleString()} times from team ratings built on recent results, public roster projections and each team's projected lineup. This bracket seeds every group by its average finish and takes the favourite in each game. The odds below show how often each result really happens.</p></div></section>
   <div id="wjc-ctl"></div>
   <div class="rec-tiles" id="wjc-tiles"><div class="tile-stat"><b>${T[B.champion].flag} ${esc(T[B.champion].name)}</b><span>Projected gold · ${pc(F.odds[B.champion].gold)} to win it</span></div>
-    <div class="tile-stat"><b>${T[B.silver].flag} ${esc(T[B.silver].name)}</b><span>Projected silver</span></div>
-    <div class="tile-stat"><b>${T[B.bronzeWinner].flag} ${esc(T[B.bronzeWinner].name)}</b><span>Projected bronze</span></div>
-    <div class="tile-stat"><b>${T[B.relegation.a === B.relegation.win ? B.relegation.b : B.relegation.a].flag} ${esc(T[B.relegation.a === B.relegation.win ? B.relegation.b : B.relegation.a].name)}</b><span>Projected relegation</span></div></div>
+    <div class="tile-stat"><b>${T[B.silver].flag} ${esc(T[B.silver].name)}</b><span>Projected silver · ${pc(F.odds[B.silver].medal)} to medal</span></div>
+    <div class="tile-stat"><b>${T[B.bronzeWinner].flag} ${esc(T[B.bronzeWinner].name)}</b><span>Projected bronze · ${pc(F.odds[B.bronzeWinner].medal)} to medal</span></div>
+    <div class="tile-stat"><b>${T[B.relegation.a === B.relegation.win ? B.relegation.b : B.relegation.a].flag} ${esc(T[B.relegation.a === B.relegation.win ? B.relegation.b : B.relegation.a].name)}</b><span>Projected relegation · ${pc(F.odds[B.relegation.a === B.relegation.win ? B.relegation.b : B.relegation.a].rel)} chance</span></div></div>
   <section class="card bk-card" id="wjc-bracket"><h2>Mock bracket <span class="muted small">favourite advances · win chance in each game</span></h2>
     <div class="bk">
       <div class="bk-col"><h3>Quarterfinals</h3>${B.qf.map((m, i) => matchCard(T, m, seed.qf[i])).join("")}</div>

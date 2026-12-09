@@ -1571,3 +1571,11 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand-logo { filter: drop-shadow(0 0 6px rgb(255 255 255 / .45)); } }
 :root[data-theme="dark"] .brand-logo { filter: drop-shadow(0 0 6px rgb(255 255 255 / .45)); }
 @media (max-width: 560px) { .brand-logo { height: 22px; } }
+
+/* WJC: forecast tiles and flags */
+.rec-tiles .tile-stat b { display: flex; align-items: center; gap: 10px; line-height: 1.1; }
+.rec-tiles .tile-stat b .flag { display: inline-flex; flex: none; }
+.rec-tiles .tile-stat b .flag-img, .flag-img { vertical-align: middle; }
+.rec-tiles .tile-stat b .flag .flag-img { width: 30px; height: 20px; }
+.rec-tiles .tile-stat span { display: block; margin-top: 4px; }
+@media (max-width: 560px) { .rec-tiles .tile-stat b { font-size: 1.15em; gap: 8px; } }

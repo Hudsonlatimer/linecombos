@@ -65,7 +65,7 @@ async function start() {
     }
     if (tiles$) {
       const rel = B.relegation.a === B.relegation.win ? B.relegation.b : B.relegation.a, t = (c, k) => `<div class="tile-stat"><b>${T[c].flag} ${esc(T[c].name)}</b><span>${k}</span></div>`;
-      tiles$.innerHTML = t(B.champion, `Projected gold · ${pc(sim.odds[B.champion].gold)} to win it`) + t(B.silver, "Projected silver") + t(B.bronzeWinner, "Projected bronze") + t(rel, "Projected relegation");
+      tiles$.innerHTML = t(B.champion, `Projected gold · ${pc(sim.odds[B.champion].gold)} to win it`) + t(B.silver, `Projected silver · ${pc(sim.odds[B.silver].medal)} to medal`) + t(B.bronzeWinner, `Projected bronze · ${pc(sim.odds[B.bronzeWinner].medal)} to medal`) + t(rel, `Projected relegation · ${pc(sim.odds[rel].rel)} chance`);
     }
   }
 
