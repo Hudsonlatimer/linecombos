@@ -33,7 +33,7 @@ jobs:
         id: gap
         run: |
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.chain }}" = "true" ]; then
-            built=$(curl -s "https://linecombos.vercel.app/version.json?t=$RANDOM" | sed -n 's/.*"builtAt":"\([^"]*\)".*/\1/p')
+            built=$(curl -s "https://full-strength.vercel.app/version.json?t=$RANDOM" | sed -n 's/.*"builtAt":"\([^"]*\)".*/\1/p')
             if [ -n "$built" ]; then
               age=$(( $(date +%s) - $(date -d "$built" +%s) ))
               echo "last build $age seconds ago"
