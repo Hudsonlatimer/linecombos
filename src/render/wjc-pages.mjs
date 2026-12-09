@@ -87,10 +87,6 @@ export function wjcTeam(ctx, t) {
       <h3>Goalies</h3><div class="wline"><span class="slot">G</span>${pr.goalies.map((id, i) => chip(P[id], { star: i === 0 })).join("") || `<span class="muted">No goalies in the pool yet.</span>`}</div>
       ${why ? `<details class="why"><summary>Why each player is where they are</summary><ul>${why}</ul></details>` : ""}
     </section>
-    <section class="card" id="build"><h2>Build your own ${esc(t.name)} lineup</h2>
-      <p class="muted small">Tap a player, then tap a slot (or drag on desktop). Your lineup saves on this device; share it as a link or an image.</p>
-      <div id="builder" class="builder" data-team="${attr(t.code)}"></div>
-    </section>
   </div><aside class="side">
     <section class="card"><h2>Schedule</h2><div class="table-wrap"><table class="tbl compact"><tbody>${cfg.schedule.filter((g) => g.a === t.code || g.b === t.code).map((g) => `<tr><td>${localTime(g.utc, "datetime")}</td><td>vs ${esc(cfg.teams.find((x) => x.code === (g.a === t.code ? g.b : g.a)).name)}</td></tr>`).join("")}</tbody></table></div></section>
     <section class="card"><h2>Other teams</h2><div class="flag-list">${cfg.teams.filter((x) => x.code !== t.code).map((x) => `<a href="/wjc/${code(x.code)}/">${x.flag} ${esc(x.name)}</a>`).join("")}</div></section>
@@ -100,5 +96,5 @@ export function wjcTeam(ctx, t) {
   ${pool.map((p) => `<tr${p.inNhl ? ' class="dim"' : ""}><td>${p.linked && ctx.profiles?.[p.id] ? `<a href="/players/${p.id}/">${esc(p.first)} ${esc(p.last)}</a>` : `${esc(p.first)} ${esc(p.last)}`} ${p.returnee ? '<i class="wt ret" title="Returning">R</i>' : ""}${p.camp ? '<i class="wt camp" title="Showcase invite">C</i>' : ""}${p.ageUnknown ? '<i class="wt unk" title="Birthdate not confirmed">?</i>' : ""} ${p.inNhl ? pill("In NHL", "muted") : ""}</td><td>${esc(p.pos)}</td><td>${esc(p.birthDate ?? "?")}</td><td>${p.club ? `${esc(p.club.team)} <span class="muted">${esc(p.club.league)}</span>` : "—"}</td><td class="n">${p.club?.gp ?? "—"}</td><td class="n">${p.club ? (p.pos === "G" ? pct(p.club.svPct) : p.club.pts ?? "—") : "—"}</td><td>${p.draft ? `${esc(p.draft.team)} #${p.draft.overall} (${p.draft.year})` : "—"}</td><td class="n">${(p.score * 100).toFixed(0)}</td></tr>`).join("")}
   </tbody></table></div></section>`;
   const json = { team: { code: t.code, name: t.name }, projection: pr, pool: P };
-  return page({ site: ctx.site, title: `${t.name} World Juniors 2027 projected lines`, description: `${t.name}'s projected 2027 World Juniors lineup: forward lines, D pairs, power play and starting goalie, plus the full eligible player pool. Build your own lineup.`, path: `/wjc/${code(t.code)}/`, active: "/wjc/", body, scripts: ["/assets/builder.js"], json });
+  return page({ site: ctx.site, title: `${t.name} World Juniors 2027 projected lines`, description: `${t.name}'s projected 2027 World Juniors lineup: forward lines, D pairs, power play and starting goalie, plus the full eligible player pool.`, path: `/wjc/${code(t.code)}/`, active: "/wjc/", body, json });
 }
