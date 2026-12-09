@@ -18,6 +18,7 @@ import { playerLanding, draftPicks, searchPlayer } from "./nhl.mjs";
 import { get } from "./http.mjs";
 import { CONFIG } from "./paths.mjs";
 import { norm } from "../core/parse.mjs";
+import { loadWikiRosters, chooseRoster } from "./wjcrosters.mjs";
 
 const readJson = async (f, fb) => { try { return JSON.parse(await fs.readFile(f, "utf8")); } catch { return fb; } };
 const INTL = /^(wjc|wjac|wc\b|wc-|og\b|u-?1\d|u-?2\d|hlinka|olympics|5 nations|4 nations|int'?l|ivan|whc|youth|champions|eht\b)/i;
@@ -42,6 +43,7 @@ export async function loadWjcConfig() {
     births: await readJson(path.join(CONFIG, "wjc", "sources", "2026-birthdates.json"), { players: {} }),
   };
   const rosters = {}, lines = {};
+  const wiki = await loadWikiRosters(new Set(cfg.teams.map((t) => t.code))); // federations' announced rosters, as listed on Wikipedia
   for (const t of cfg.teams) {
     // Emoji flags don't render on Windows, so use small flag images (flagcdn.com, free) and keep the emoji as text fallback.
     if (!t.flagEmoji) {
@@ -50,7 +52,7 @@ export async function loadWjcConfig() {
       t.iso2 = iso2;
       t.flag = `<img class="flag-img" src="https://flagcdn.com/w40/${iso2}.png" srcset="https://flagcdn.com/w80/${iso2}.png 2x" alt="${t.flagEmoji}" width="20" height="14" loading="lazy">`;
     }
-    rosters[t.code] = await readJson(path.join(CONFIG, "wjc", "rosters", `${t.code}.json`), null);
+    rosters[t.code] = chooseRoster(await readJson(path.join(CONFIG, "wjc", "rosters", `${t.code}.json`), null), wiki[t.code]);
     lines[t.code] = await readJson(path.join(CONFIG, "wjc", "lines", `${t.code}.json`), null);
   }
   return { cfg, overrides, rosters, lines, sources };
@@ -275,13 +277,17 @@ export async function buildWjc({ prospectsByTeam, rostersByTeam }) {
       const want = official.players.map((x) => ({ ...x, key: norm(`${x.first ?? ""} ${x.last ?? x.name ?? ""}`) }));
       players = want.map((w) => players.find((p) => (w.id && p.id === w.id) || norm(`${p.first} ${p.last}`) === w.key)
         ?? eligible.find((p) => norm(`${p.first} ${p.last}`) === w.key)
-        ?? { id: `x-${w.key}`, first: w.first ?? "", last: w.last ?? w.name, pos: w.pos, shoots: w.shoots, code: t.code, score: 0, reason: w.club ?? "", unmatched: true });
+        // Nicknames ("Cam" for Cameron): same surname, same first letter, same country
+        ?? (() => { const m = eligible.filter((p) => p.code === t.code && norm(p.last) === norm(w.last ?? "") && norm(p.first)[0] === norm(w.first ?? "")[0]); return m.length === 1 ? m[0] : null; })()
+        ?? { id: `x-${w.key}`, first: w.first ?? "", last: w.last ?? w.name, pos: w.pos, shoots: w.shoots, code: t.code, score: 0.25, reason: [w.club, w.league].filter(Boolean).join(" · "), unmatched: true });
     }
-    const confirmed = (p) => !p.inNhl && !p.ageUnknown;
+    // With an announced roster everyone on it counts, NHL players and unconfirmed ages included.
+    const confirmed = (p) => (official?.players?.length ? true : !p.inNhl) && !p.ageUnknown;
+    const official_ = Boolean(official?.players?.length);
     const pickFrom = (list, n) => {
       // Prefer confirmed-age players; fall back to unconfirmed ones only to fill empty spots.
       const a = list.filter(confirmed).sort((x, y) => y.score - x.score);
-      const b = list.filter((p) => !p.inNhl && p.ageUnknown).sort((x, y) => y.score - x.score);
+      const b = list.filter((p) => (official_ || !p.inNhl) && p.ageUnknown).sort((x, y) => y.score - x.score);
       return [...a, ...b].slice(0, Math.max(n, a.length));
     };
     const avail = official?.players?.length ? players : players.filter((p) => !p.inNhl);
@@ -315,7 +321,8 @@ export async function buildWjc({ prospectsByTeam, rostersByTeam }) {
     const pp = [[...off.slice(0, 4), topD[0]], [...off.slice(4, 8), topD[1]]].map((u) => u.filter(Boolean).map((p) => p.id)).filter((u) => u.length >= 4);
 
     // A public projection (reporters' published lineup) sets the lines; the model fills in everything else.
-    const pub = manualLines[t.code]?.kind === "public" ? manualLines[t.code] : null;
+    // A reporter's projection is dropped once the federation names its final roster: it may list players who were cut or stayed with their clubs.
+    const pub = manualLines[t.code]?.kind === "public" && official?.status !== "final" ? manualLines[t.code] : null;
     if (pub) {
       const lookup = (n, hint) => {
         const k = norm(n);
@@ -333,7 +340,7 @@ export async function buildWjc({ prospectsByTeam, rostersByTeam }) {
       const off2 = F.slice(0, 12).sort((a, b) => ppVal(b) - ppVal(a)), dd = D.slice(0, 6);
       pp.splice(0, pp.length, ...[[...off2.slice(0, 4), dd[0]], [...off2.slice(4, 8), dd[1]]].map((u) => u.filter(Boolean).map((p) => p.id)).filter((u) => u.length >= 4));
     }
-    const reported = pub ? null : manualLines[t.code] ?? null;
+    const reported = manualLines[t.code]?.kind === "public" ? null : manualLines[t.code] ?? null;
     const shown = new Set([...F, ...D, ...G].map((p) => p.id));
     const ranked = players.slice().sort((a, b) => b.score - a.score);
     const poolList = [...ranked.filter((p) => shown.has(p.id) || p.score >= 0.25 || p.camp || p.returnee || p.inNhl)].slice(0, 70);

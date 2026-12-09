@@ -1,0 +1,158 @@
+{
+ "status": "final",
+ "source": "Swedish Hockey (NHL.com/sv)",
+ "url": "https://www.nhl.com/sv/news/haer-aer-sveriges-trupp-till-jvm-2027",
+ "updated": "2026-12-04",
+ "players": [
+  {
+   "first": "Isak",
+   "last": "Sörqvist",
+   "pos": "G",
+   "club": "Luleå HF"
+  },
+  {
+   "first": "Love",
+   "last": "Härenstam",
+   "pos": "G",
+   "club": "Södertälje SK"
+  },
+  {
+   "first": "Måns",
+   "last": "Goos",
+   "pos": "G",
+   "club": "Bofors IK Karlskoga"
+  },
+  {
+   "first": "Axel",
+   "last": "Elofsson",
+   "pos": "D",
+   "club": "Örebro HK"
+  },
+  {
+   "first": "Oliwer",
+   "last": "Sjöström",
+   "pos": "D",
+   "club": "Luleå HF"
+  },
+  {
+   "first": "Malte",
+   "last": "Gustafsson",
+   "pos": "D",
+   "club": "HV 71"
+  },
+  {
+   "first": "Sascha",
+   "last": "Boumedienne",
+   "pos": "D",
+   "club": "Ohio State University"
+  },
+  {
+   "first": "Rocky",
+   "last": "Langvardt",
+   "pos": "D",
+   "club": "Leksands IF"
+  },
+  {
+   "first": "Ola",
+   "last": "Palme",
+   "pos": "D",
+   "club": "Växjö Lakers HC"
+  },
+  {
+   "first": "William",
+   "last": "Håkansson",
+   "pos": "D",
+   "club": "Luleå HF"
+  },
+  {
+   "first": "Liam",
+   "last": "Pettersson",
+   "pos": "D",
+   "club": "Djurgårdens IF"
+  },
+  {
+   "first": "Viktor",
+   "last": "Klingsell",
+   "pos": "F",
+   "club": "Skellefteå AIK"
+  },
+  {
+   "first": "Milton",
+   "last": "Gästrin",
+   "pos": "F",
+   "club": "Brynäs IF"
+  },
+  {
+   "first": "Milan",
+   "last": "Sundström",
+   "pos": "F",
+   "club": "MoDo Hockey"
+  },
+  {
+   "first": "David",
+   "last": "Lövgren",
+   "pos": "F",
+   "club": "Luleå HF"
+  },
+  {
+   "first": "Alexander",
+   "last": "Command",
+   "pos": "F",
+   "club": "Örebro HK"
+  },
+  {
+   "first": "Morgan",
+   "last": "Anderberg",
+   "pos": "F",
+   "club": "Växjö Lakers HC"
+  },
+  {
+   "first": "Theo",
+   "last": "Stockselius",
+   "pos": "F",
+   "club": "Djurgårdens IF"
+  },
+  {
+   "first": "Loke",
+   "last": "Krantz",
+   "pos": "F",
+   "club": "Linköping HC"
+  },
+  {
+   "first": "Bosse",
+   "last": "Meijer",
+   "pos": "F",
+   "club": "Frölunda HC"
+  },
+  {
+   "first": "Leo",
+   "last": "Sundqvist",
+   "pos": "F",
+   "club": "Brynäs IF"
+  },
+  {
+   "first": "Eddie",
+   "last": "Genborg",
+   "pos": "F",
+   "club": "Timrå IK"
+  },
+  {
+   "first": "Eric",
+   "last": "Nilson",
+   "pos": "F",
+   "club": "Michigan State University"
+  },
+  {
+   "first": "Gustav",
+   "last": "Hillström",
+   "pos": "F",
+   "club": "Brynäs IF"
+  },
+  {
+   "first": "Casper",
+   "last": "Juustovaara Karlsson",
+   "pos": "F",
+   "club": "Luleå HF"
+  }
+ ]
+}

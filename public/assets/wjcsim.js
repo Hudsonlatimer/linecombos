@@ -157,7 +157,7 @@ export function matchResults(parsed, schedule) {
       const g = group.find((x) => pairKey(x.a, x.b) === pairKey(p.a, p.b));
       if (g && !results[g.n]) results[g.n] = g.a === p.a ? { a: p.ga, b: p.gb, ot: p.ot } : { a: p.gb, b: p.ga, ot: p.ot };
     } else {
-      playoffResults[pairKey(p.a, p.b)] = { winner: p.ga > p.gb ? p.a : p.b, goals: { [p.a]: p.ga, [p.b]: p.gb }, ot: p.ot };
+      playoffResults[pairKey(p.a, p.b)] = { winner: p.ga > p.gb ? p.a : p.b, goals: { [p.a]: p.ga, [p.b]: p.gb }, ot: p.ot, date: p.date };
     }
   }
   return { results, playoffResults };

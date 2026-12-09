@@ -1,0 +1,140 @@
+{
+ "status": "camp",
+ "source": "DEB preliminary roster (NHL.com/de)",
+ "url": "https://www.nhl.com/de/news/u20-wm-deutschlands-vorlaeufiger-kader-steht",
+ "updated": "2026-12-03",
+ "players": [
+  {
+   "first": "Ole",
+   "last": "Blumenkamp",
+   "pos": "G",
+   "club": "Krefelder EV 81/Krefeld Pinguine/Herner EV"
+  },
+  {
+   "first": "Max",
+   "last": "Bolle",
+   "pos": "G",
+   "club": "EHC Red Bull München/SC Riessersee"
+  },
+  {
+   "first": "Max",
+   "last": "Bleicher",
+   "pos": "D",
+   "club": "Straubing Tigers/Eisbären Regensburg"
+  },
+  {
+   "first": "Niclas",
+   "last": "Hempel",
+   "pos": "D",
+   "club": "Schwenninger Wild Wings/Ravensburg Tower Stars"
+  },
+  {
+   "first": "Carlos",
+   "last": "Händel",
+   "pos": "D",
+   "club": "Kölner Haie"
+  },
+  {
+   "first": "Fabio",
+   "last": "Kose",
+   "pos": "D",
+   "club": "Löwen Frankfurt"
+  },
+  {
+   "first": "Felix",
+   "last": "Krüger",
+   "pos": "D",
+   "club": "Dresdner Eislöwen"
+  },
+  {
+   "first": "Gordejs",
+   "last": "Radionovs",
+   "pos": "D",
+   "club": "Iserlohner EC/Iserlohn Roosters/Füchse Duisburg"
+  },
+  {
+   "first": "Gregor",
+   "last": "Stocker",
+   "pos": "D",
+   "club": "Eisbären Juniors Berlin/Lausitzer Füchse/Eisbären Berlin"
+  },
+  {
+   "first": "Moritz",
+   "last": "Warnecke",
+   "pos": "D",
+   "club": "EHC Red Bull München"
+  },
+  {
+   "first": "Luis",
+   "last": "Becker",
+   "pos": "F",
+   "club": "EHC Red Bull München/SC Riessersee"
+  },
+  {
+   "first": "Rihards",
+   "last": "Griva",
+   "pos": "F",
+   "club": "Eisbären Berlin/Lausitzer Füchse"
+  },
+  {
+   "first": "Nikita",
+   "last": "Kessler",
+   "pos": "F",
+   "club": "Ravensburg Towerstars"
+  },
+  {
+   "first": "Nikita",
+   "last": "Knaus",
+   "pos": "F",
+   "club": "Eisbären Juniors Berlin/Lausitzer Füchse/Saale Bulls Halle"
+  },
+  {
+   "first": "Timo",
+   "last": "Kose",
+   "pos": "F",
+   "club": "Löwen Frankfurt"
+  },
+  {
+   "first": "Tobias",
+   "last": "Krestan",
+   "pos": "F",
+   "club": "Eisbären Berlin/Lausitzer Füchse"
+  },
+  {
+   "first": "Pepino",
+   "last": "Langmeier",
+   "pos": "F",
+   "club": "Eisbären Regensburg"
+  },
+  {
+   "first": "Jonas",
+   "last": "Schwarz",
+   "pos": "F",
+   "club": "Adler Mannheim"
+  },
+  {
+   "first": "Mateu",
+   "last": "Späth Mariscal",
+   "pos": "F",
+   "club": "Kölner Haie/Düsseldorfer EG"
+  },
+  {
+   "first": "Lukas",
+   "last": "Steinhauser",
+   "pos": "F",
+   "club": "EHC Freiburg"
+  },
+  {
+   "first": "Dustin",
+   "last": "Willhöft",
+   "pos": "F",
+   "club": "Grizzlys Wolfsburg"
+  },
+  {
+   "first": "Sebastian",
+   "last": "Zwickl",
+   "pos": "F",
+   "club": "Augsburger Panther/Eisbären Regensburg"
+  }
+ ]
+}
