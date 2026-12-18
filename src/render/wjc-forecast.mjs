@@ -35,7 +35,7 @@ export function gamesTable(ctx, { focus = null } = {}) {
       const res = f.result;
       const mid = res ? `<b class="wscore">${res.a}–${res.b}${res.ot ? ` ${esc(res.ot)}` : ""}</b>` : bar(f.pa, g.a, g.b, T);
       const sub = res ? `<span class="muted small">Final</span>` : `<span class="muted small">Projected ${f.la.toFixed(1)}–${f.lb.toFixed(1)} · OT ${pc(f.ot)}</span><br>${whyLine(F, g.a, g.b, T)}`;
-      return `<tr><td>${localTime(g.utc, "datetime")}</td><td class="muted">${esc(g.round.replace("Group ", "Gp "))}</td><td class="wg">${tl(T, g.a)}<span class="muted"> vs </span>${tl(T, g.b)}</td><td class="wp-cell">${mid}${sub}</td></tr>`;
+      return `<tr><td>${localTime(g.utc, "datetime")}</td><td class="muted">${esc(g.round.replace("Group ", "Gp "))}</td><td class="wg">${tl(T, g.a)}<span class="muted"> vs </span>${tl(T, g.b)}<a class="gc-link" href="/wjc/game/${g.n}/">Game center</a></td><td class="wp-cell">${mid}${sub}</td></tr>`;
     }
     const lbl = pj ? `<span class="muted small">Projected matchup: ${tl(T, pj.a, { link: false })} vs ${tl(T, pj.b, { link: false })}</span>` : "";
     const mid = pj ? bar(pj.pa, pj.a, pj.b, T) : `<span class="muted">Set after the group stage</span>`;

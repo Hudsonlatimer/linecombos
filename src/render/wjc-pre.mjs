@@ -16,13 +16,13 @@ const stText = (g) => {
 const shots = (g) => (g.detail?.sog?.a != null && g.status !== "scheduled" ? `Shots ${g.detail.sog.a}–${g.detail.sog.b}` : "");
 
 /** One game as a small card: used on the home page, the hub and team pages. */
-export function gameCard(cfg, g, { focus = null, big = false } = {}) {
+export function gameCard(cfg, g, { focus = null, big = false, hooks = true, href = null } = {}) {
   const T = Object.fromEntries(cfg.teams.map((t) => [t.code, t]));
   const r = g.result ?? g.live;
   const team = (c, side) => `<span class="pg-team${r && (side === "a" ? r.a > r.b : r.b > r.a) ? " won" : ""}${c === focus ? " me" : ""}"><span class="pg-flag">${T[c].flag}</span><b>${esc(big ? T[c].name : c)}</b><em data-s="${side}">${r ? (side === "a" ? r.a : r.b) : ""}</em></span>`;
   const p = g.p != null && g.status !== "final" ? `<span class="pg-p" title="Our rating model's win chance if both teams dress their best players. Exhibition lineups rotate, so treat it loosely.">${g.p >= 0.5 ? `${esc(g.a)} ${Math.round(g.p * 100)}%` : `${esc(g.b)} ${Math.round((1 - g.p) * 100)}%`}</span>` : "";
-  return `<a class="pg${big ? " pg-lg" : ""}${g.headline ? " pg-hot" : ""}" id="g${g.n}" href="/wjc/pre/#g${g.n}" data-pre-n="${g.n}" data-a="${attr(g.a)}" data-b="${attr(g.b)}" data-utc="${attr(g.utc)}" data-status="${g.status}">
-    <span class="pg-top"><span class="pg-kind">Exhibition</span><span class="pg-st" data-st>${stText(g)}</span><span class="pg-where">${esc(g.city)}</span></span>
+  return `<a class="pg${big ? " pg-lg" : ""}${g.headline ? " pg-hot" : ""}" ${hooks ? `id="g${g.n}"` : ""} href="${href ?? `/wjc/game/pre-${g.n}/`}" ${hooks ? `data-pre-n="${g.n}" data-a="${attr(g.a)}" data-b="${attr(g.b)}" data-utc="${attr(g.utc)}"` : ""} data-status="${g.status}">
+    <span class="pg-top"><span class="pg-kind">${esc(g.kind ?? "Exhibition")}</span><span class="pg-st" data-st>${stText(g)}</span><span class="pg-where">${esc(g.city)}</span></span>
     ${team(g.a, "a")}${team(g.b, "b")}${p || shots(g) ? `<span class="pg-foot">${shots(g) || p}</span>` : ""}</a>`;
 }
 
@@ -62,7 +62,7 @@ export function teamPreCard(ctx, t) {
     <p class="muted small"><a href="/wjc/pre/">All exhibition games →</a></p></section>`;
 }
 
-const projBlock = (t) => {
+export const projBlock = (t) => {
   const P = t.pool, nm = (id) => (P[id] ? `${P[id].first?.[0] ?? ""}. ${P[id].last}` : "");
   const chips = (ids) => ids.map((id) => `<span class="wchip"><span class="wn">${esc(nm(id))}</span></span>`).join("");
   const pr = t.projection;
@@ -72,7 +72,7 @@ const projBlock = (t) => {
     ${pr.pairs.map((l, i) => `<div class="wline"><span class="slot">D${i + 1}</span>${chips(l)}</div>`).join("")}
     ${pr.goalies.length ? `<div class="wline"><span class="slot">G</span>${chips(pr.goalies)}</div>` : ""}</div>`;
 };
-const lineBlock = (t) => {
+export const lineBlock = (t) => {
   const r = t.reported;
   if (!r) return "";
   const names = (l) => l.map((n) => `<span class="wchip"><span class="wn">${esc(n)}</span></span>`).join("");

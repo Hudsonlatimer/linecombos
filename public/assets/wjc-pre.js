@@ -61,10 +61,10 @@ LC.wjcChips = (kind) => {
   const flag = (c) => base.teams[c]?.flag ?? "";
   return show.map((g) => {
     const fin = g.status === "final", live = g.status === "live", r = g.result ?? g.live;
-    const st = live ? `<span class="live-dot">${esc(liveLabel(g))}</span>` : fin ? `Exhibition · Final${r.ot ? ` ${r.ot}` : ""}` : g.status === "awaiting" ? "Exhibition · pending" : `Exhibition · ${time(g.utc)}`;
+    const st = live ? `<span class="live-dot">${esc(liveLabel(g))}</span>` : fin ? `WJC · Final${r.ot ? ` ${r.ot}` : ""}` : g.status === "awaiting" ? "WJC · pending" : `WJC · ${time(g.utc)}`;
     const sc = (side) => ((fin || live) && r ? `<em>${r[side]}</em>` : "");
-    if (kind === "lb") return `<a class="lb-game lb-wjc${live ? " is-live" : ""}" href="/wjc/pre/#g${g.n}"><span class="lb-t">${flag(g.a)}<b>${esc(g.a)}</b>${sc("a")}</span><span class="lb-t">${flag(g.b)}<b>${esc(g.b)}</b>${sc("b")}</span><span class="lb-st">${st}</span></a>`;
-    return `<a class="ss-game ss-wjc${live ? " is-live" : ""}" href="/wjc/pre/#g${g.n}"><span class="ss-team">${flag(g.a)}<b>${esc(g.a)}</b>${sc("a")}</span><span class="ss-team">${flag(g.b)}<b>${esc(g.b)}</b>${sc("b")}</span><span class="ss-st">${st}</span></a>`;
+    if (kind === "lb") return `<a class="lb-game lb-wjc${live ? " is-live" : ""}" href="/wjc/game/pre-${g.n}/"><span class="lb-t">${flag(g.a)}<b>${esc(g.a)}</b>${sc("a")}</span><span class="lb-t">${flag(g.b)}<b>${esc(g.b)}</b>${sc("b")}</span><span class="lb-st">${st}</span></a>`;
+    return `<a class="ss-game ss-wjc${live ? " is-live" : ""}" href="/wjc/game/pre-${g.n}/"><span class="ss-team">${flag(g.a)}<b>${esc(g.a)}</b>${sc("a")}</span><span class="ss-team">${flag(g.b)}<b>${esc(g.b)}</b>${sc("b")}</span><span class="ss-st">${st}</span></a>`;
   }).join("");
 };
 
@@ -76,11 +76,11 @@ function refresh(rows, hc = []) {
   // A game that just finished while this page was open: say so.
   for (const g of games) if (g.status === "final" && before.get(g.n) && before.get(g.n) !== "final" && !announced.has(g.n) && LC.live?.toast) {
     announced.add(g.n);
-    LC.live.toast({ kind: "final", title: `Final${g.result.ot ? ` ${g.result.ot}` : ""}: ${g.a} ${g.result.a}, ${g.b} ${g.result.b}`, body: "World Juniors exhibition", href: `/wjc/pre/#g${g.n}` });
+    LC.live.toast({ kind: "final", title: `Final${g.result.ot ? ` ${g.result.ot}` : ""}: ${g.a} ${g.result.a}, ${g.b} ${g.result.b}`, body: "World Juniors exhibition", href: `/wjc/game/pre-${g.n}/` });
   }
   for (const g of games) {
     const n = g.detail?.goals?.length ?? 0, was = goalSeen.get(g.n);
-    if (was != null && n > was && LC.live?.toast) { const x = g.detail.goals.at(-1); LC.live.toast({ kind: "goal", title: `GOAL ${x.team}: ${x.player}`, body: `${g.a} ${(g.result ?? g.live)?.a ?? ""}, ${g.b} ${(g.result ?? g.live)?.b ?? ""}${x.assists ? ` · A: ${x.assists}` : ""}`, href: `/wjc/pre/#g${g.n}` }); }
+    if (was != null && n > was && LC.live?.toast) { const x = g.detail.goals.at(-1); LC.live.toast({ kind: "goal", title: `GOAL ${x.team}: ${x.player}`, body: `${g.a} ${(g.result ?? g.live)?.a ?? ""}, ${g.b} ${(g.result ?? g.live)?.b ?? ""}${x.assists ? ` · A: ${x.assists}` : ""}`, href: `/wjc/game/pre-${g.n}/` }); }
     goalSeen.set(g.n, n);
   }
   patch(); LC.live?.repaint?.();

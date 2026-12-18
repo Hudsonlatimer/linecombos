@@ -16,7 +16,7 @@ function chip(p, { star = false } = {}) {
 function gameRow(cfg, g, { focus } = {}) {
   const T = Object.fromEntries(cfg.teams.map((t) => [t.code, t]));
   const side = (c) => (c ? `<a href="/wjc/${code(c)}/" class="${c === focus ? "b" : ""}">${T[c].flag} ${esc(T[c].name)}</a>` : `<span class="muted">TBD</span>`);
-  return `<tr><td>${localTime(g.utc, "datetime")}</td><td>${esc(g.round)}</td><td>${side(g.a)} <span class="muted">vs</span> ${side(g.b)}</td><td class="muted">${esc(cfg.venues[g.venue] ?? g.venue)}</td></tr>`;
+  return `<tr><td>${localTime(g.utc, "datetime")}</td><td>${esc(g.round)}${g.a && g.b ? ` <a class="gc-link" href="/wjc/game/${g.n}/">Game center</a>` : ""}</td><td>${side(g.a)} <span class="muted">vs</span> ${side(g.b)}</td><td class="muted">${esc(cfg.venues[g.venue] ?? g.venue)}</td></tr>`;
 }
 
 export function wjcHub(ctx) {

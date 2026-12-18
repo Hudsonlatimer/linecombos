@@ -16,6 +16,7 @@ import { gameJson } from "./core/game.mjs";
 import * as P from "./render/nhl-pages.mjs";
 import { wjcHub, wjcTeam } from "./render/wjc-pages.mjs";
 import { prePage } from "./render/wjc-pre.mjs";
+import { allGames, gamePage } from "./render/wjc-game.mjs";
 import { loadPre } from "./lib/wjcpre.mjs";
 import { gameProb } from "../public/assets/wjcsim.js";
 import { page } from "./render/html.mjs";
@@ -342,6 +343,7 @@ for (const p of Object.values(profiles)) await put(`/players/${p.id}/`, X.profil
 await put("/wjc/", wjcHub(ctx));
 await put("/wjc/bracket/", bracketPage(ctx));
 await put("/wjc/pre/", prePage(ctx));
+for (const g of allGames(ctx)) await put(g.url, gamePage(ctx, g));
 await write("data/wjc-pre.json", JSON.stringify({ built: wjc.pre.built, games: wjc.pre.games, teams: Object.fromEntries(wjc.cfg.teams.map((t) => [t.code, { name: t.name, flag: t.flag }])), scrape: wjc.pre.scrape, hc: wjc.pre.hc }));
 await write("data/wjc-live.json", JSON.stringify({ built: wjc.forecast.built, wikiApi: WIKI_URL, wikiPage: wjc.forecast.resultsSource?.url ?? "https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships", T: wjc.forecast.T,
   cfg: { teams: wjc.cfg.teams.map((t) => ({ code: t.code, name: t.name, group: t.group, flag: t.flag })), schedule: wjc.cfg.schedule },

@@ -46,7 +46,7 @@ export function merge(games, rows, now = Date.now(), hc = []) {
     const side = (o) => (flip ? { a: o.b, b: o.a } : o);
     let live = null, detail = null;
     if (h) {
-      detail = { id: h.id, sog: side(h.sog), goals: h.goals.map((x) => ({ ...x, team: x.team })), period: h.period, label: h.label, pim: h.pim ? side(h.pim) : null };
+      detail = { id: h.id, players: h.players, sog: side(h.sog), goals: h.goals.map((x) => ({ ...x, team: x.team })), period: h.period, label: h.label, pim: h.pim ? side(h.pim) : null };
       const sc = side({ a: h.sa, b: h.sb });
       if (h.state === "final" && !result) result = { ...sc, ot: h.ot, source: "hc" };
       else if (h.state === "live") live = { ...sc, label: h.label, period: h.period };
@@ -106,8 +106,14 @@ export function parseHC(json) {
         team: abbrOf[e.teamId] ?? null, player: e.player, assists: String(e.details ?? "").replace(/^Assists?:\s*/i, "").replace(/^Unassisted.*$/i, ""),
         period: e.timeInterval, clock: e.clockTimeString, strength: e.strength || "", score: [e.awayTeamScore, e.homeTeamScore],
       }));
+      const sk = (x) => ({ name: x.name, no: x.jerseyNumber, pos: x.position, g: x.goals ?? 0, a: x.assists ?? 0, pts: x.points ?? 0, pim: x.pim ?? 0, sog: x.shots ?? 0, pm: x.plusMinus ?? 0, team: x.teamAbbr });
+      const gl = (x) => ({ name: x.name, no: x.jerseyNumber, sv: x.saves ?? 0, ga: x.goalsAgainst ?? 0, sa: x.sog ?? 0, svp: x.savePercentage ?? null, toi: x.minutesPlayedString ?? "", start: !!x.start });
+      const players = {
+        [home.abbr]: { skaters: (d.homeSkaterStats ?? []).map(sk), goalies: (d.homeGoalieStats ?? []).map(gl), pp: [d.homePowerPlayGoals ?? 0, d.homePowerPlayCount ?? 0] },
+        [away.abbr]: { skaters: (d.awaySkaterStats ?? []).map(sk), goalies: (d.awayGoalieStats ?? []).map(gl), pp: [d.awayPowerPlayGoals ?? 0, d.awayPowerPlayCount ?? 0] },
+      };
       out.push({
-        id: ov.id, date: String(ov.startDateTime ?? "").slice(0, 10), a: away.abbr, b: home.abbr, sa: away.score ?? 0, sb: home.score ?? 0, state,
+        players, id: ov.id, date: String(ov.startDateTime ?? "").slice(0, 10), a: away.abbr, b: home.abbr, sa: away.score ?? 0, sb: home.score ?? 0, state,
         label: ov.gameStatusLabel ?? "", period: d.currentPeriod ?? null, ot: ov.shootout ? "SO" : ov.overtime ? "OT" : null,
         sog: { a: tot(d.awayShotsOnGoal), b: tot(d.homeShotsOnGoal) }, pim: d.awayPimTotal != null ? { a: tot(d.awayPimTotal), b: tot(d.homePimTotal) } : null, goals,
       });
