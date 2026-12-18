@@ -5,6 +5,9 @@ name: WJC live feed
 # which the site reads from raw.githubusercontent.com (open CORS, short cache). It queues itself again when it finishes.
 # Pushes made with the built-in token don't start other workflows, so this never triggers a site build.
 on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/wjc-live.yml"] # pushing this file starts the loop
   workflow_dispatch:
   schedule:
     - cron: "*/10 * * * *" # restarts the loop if it ever stops
