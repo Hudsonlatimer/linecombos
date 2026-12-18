@@ -92,7 +92,7 @@ export function prePage(ctx) {
   const done = pre.games.filter((g) => g.status === "final").length;
   const body = `<section class="hero wjc-hero"><div><p class="eyebrow">Road to World Juniors</p><h1>Pre-tournament games</h1>
     <p class="lede">Twelve exhibition games in six Alberta communities, Dec 17 to 23. They don't count in the standings, but they're the last look at every lineup before puck drop on Dec 26. ${done} of ${pre.games.length} played.</p>
-    <p class="pre-live-note muted small" id="pre-live-note">Scores are checked every minute while this page is open. <span data-pre-checked></span></p>
+    <p class="pre-live-note muted small" id="pre-live-note">Scores are checked every 20 seconds during games (every minute otherwise) while this page is open. <span data-pre-checked></span></p>
     <p class="hero-cta"><a class="btn" href="/wjc/">Tournament odds &amp; projected lines →</a></p></div></section>
   <div class="layout"><div>
   ${[...byDay.entries()].map(([day, gs]) => `<h2 class="section-h">${esc(WEEKDAY(gs[0].utc))}</h2><div class="pre-days" data-pre-wrap>${gs.map((g) => `<div class="pre-item">${gameCard(cfg, g, { big: true })}<p class="pre-meta muted small">${esc(g.venue)}, ${esc(g.city)}${g.note ? ` · ${esc(g.note)}` : ""}</p></div>`).join("")}</div>`).join("")}

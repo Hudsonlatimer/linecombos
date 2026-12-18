@@ -20,6 +20,10 @@ function patch() {
       const st = el.querySelector("[data-st]"), t = statusText(g);
       if (st && t) st.innerHTML = g.status === "live" ? `<span class="live-dot">${t}</span>` : esc(t);
       if (g.status === "final") el.querySelector(".pg-foot")?.remove();
+      if (g.status === "live" || g.status === "awaiting") {
+        let f = el.querySelector(".pg-foot"); if (!f) { f = document.createElement("span"); f.className = "pg-foot"; el.append(f); }
+        f.textContent = "No live feed for exhibitions: the score posts right after the final horn.";
+      }
     }
     const r = g.result;
     for (const side of ["a", "b"]) {
@@ -69,7 +73,7 @@ async function poll() {
   if (!base || Date.now() > END) return;
   let rows = null;
   try {
-    const r = await fetch(`/live/wjc-pre/?t=${Math.floor(Date.now() / 30000)}`, { cache: "no-store" });
+    const r = await fetch(`/live/wjc-pre/?t=${Math.floor(Date.now() / 10000)}`, { cache: "no-store" });
     if (r.ok) { rows = parseResults(await r.text()); checked = Date.now(); }
   } catch {}
   refresh(rows);
@@ -78,7 +82,7 @@ async function poll() {
 function delay() {
   const now = Date.now();
   const near = games.some((g) => { const t = Date.parse(g.utc); return now > t - 30 * 60e3 && now < t + GAME_MS + 3600e3; });
-  return near || location.pathname.startsWith("/wjc/pre") ? 60e3 : 5 * 60e3;
+  return near ? 20e3 : location.pathname.startsWith("/wjc/pre") ? 60e3 : 5 * 60e3;
 }
 
 (async function start() {
