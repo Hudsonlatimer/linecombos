@@ -570,6 +570,7 @@ export function frontNews(ctx) {
   </section>`;
 }
 
+import { homePreCard } from "./wjc-pre.mjs";
 export function homePage2(ctx) {
   const { league, T } = ctx;
   const { games, dayLabel, cards } = homeCards(ctx);
@@ -626,6 +627,7 @@ export function homePage2(ctx) {
     </div>
     <div class="hh-tiles">${tiles.map(([href, title, sub, ic]) => `<a class="tile" href="${href}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${ICON[ic]}</svg><b>${esc(title)}</b><span>${esc(sub)}</span></a>`).join("")}</div>
   </section>
+  ${homePreCard(ctx)}
   <div class="layout">
     <div><h2 class="section-h">Tonight's lineups</h2><div class="games">${cards || `<p class="empty">No games on the schedule.</p>`}</div></div>
     <aside class="side">

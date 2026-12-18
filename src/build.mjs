@@ -15,6 +15,9 @@ import { bracketPage } from "./render/wjc-forecast.mjs";
 import { gameJson } from "./core/game.mjs";
 import * as P from "./render/nhl-pages.mjs";
 import { wjcHub, wjcTeam } from "./render/wjc-pages.mjs";
+import { prePage } from "./render/wjc-pre.mjs";
+import { loadPre } from "./lib/wjcpre.mjs";
+import { gameProb } from "../public/assets/wjcsim.js";
 import { page } from "./render/html.mjs";
 import * as M from "./lib/moves.mjs";
 import { predict } from "./lib/predict.mjs";
@@ -104,6 +107,12 @@ log("World Juniors: pool + projections");
 const wjc = await buildWjc({ prospectsByTeam: prospects, rostersByTeam: rosters });
 log("World Juniors: simulating the tournament");
 wjc.forecast = await wjcForecast(wjc);
+// Exhibition games: schedule + scraped scores, with our model's win chance for each one that hasn't been played.
+wjc.pre = await loadPre();
+for (const g of wjc.pre.games) {
+  const ra = wjc.forecast.ratings[g.a]?.rating, rb = wjc.forecast.ratings[g.b]?.rating;
+  if (ra != null && rb != null) g.p = +gameProb(ra, rb, { T: wjc.forecast.T }).win.toFixed(3);
+}
 log(`World Juniors forecast: ${Object.values(wjc.forecast.odds).sort((a, b) => b.gold - a.gold).slice(0, 3).map((o) => `${o.code} ${(o.gold * 100).toFixed(0)}%`).join(", ")} lead for gold`);
 
 // People: NHL roster players (each gets a page).
@@ -332,6 +341,8 @@ await put("/about/", P.aboutPage(ctx));
 for (const p of Object.values(profiles)) await put(`/players/${p.id}/`, X.profilePage(ctx, p));
 await put("/wjc/", wjcHub(ctx));
 await put("/wjc/bracket/", bracketPage(ctx));
+await put("/wjc/pre/", prePage(ctx));
+await write("data/wjc-pre.json", JSON.stringify({ built: wjc.pre.built, games: wjc.pre.games, teams: Object.fromEntries(wjc.cfg.teams.map((t) => [t.code, { name: t.name, flag: t.flag }])), scrape: wjc.pre.scrape }));
 await write("data/wjc-live.json", JSON.stringify({ built: wjc.forecast.built, wikiApi: WIKI_URL, wikiPage: wjc.forecast.resultsSource?.url ?? "https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships", T: wjc.forecast.T,
   cfg: { teams: wjc.cfg.teams.map((t) => ({ code: t.code, name: t.name, group: t.group, flag: t.flag })), schedule: wjc.cfg.schedule },
   ratings: Object.fromEntries(Object.entries(wjc.forecast.ratings).map(([c, r]) => [c, { rating: r.rating, prior: r.prior, roster: r.roster }])), results: wjc.forecast.results, playoffResults: wjc.forecast.playoffResults }));
@@ -394,6 +405,8 @@ await write("vercel.json", JSON.stringify({
     // Dated destinations only: the NHL's "now" endpoints redirect, and browsers block that cross-site.
     { source: "/live/standings/:date/", destination: "https://api-web.nhle.com/v1/standings/:date" },
     { source: "/live/club/:abbr/", destination: `https://api-web.nhle.com/v1/club-stats/:abbr/${league.seasonId}/2` },
+    // Exhibition scores for the World Juniors (public/assets/wjc-pre.js reads this table).
+    { source: "/live/wjc-pre/", destination: "https://icehockeyworldjuniors.com/pre-tournament-schedule/" },
     { source: "/live/skater/:report/", destination: "https://api.nhle.com/stats/rest/en/skater/:report" },
     { source: "/live/goalie/:report/", destination: "https://api.nhle.com/stats/rest/en/goalie/:report" },
   ],

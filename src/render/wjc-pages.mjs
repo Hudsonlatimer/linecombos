@@ -1,5 +1,6 @@
 import { esc, attr, localTime, stage, pill, page, pct } from "./html.mjs";
 import { gamesTable, oddsTable, teamForecast } from "./wjc-forecast.mjs";
+import { teamPreCard, homePreCard } from "./wjc-pre.mjs";
 
 const short = (p) => (p ? `${p.first?.[0] ?? ""}. ${p.last}` : "—");
 const code = (c) => c.toLowerCase();
@@ -35,8 +36,9 @@ export function wjcHub(ctx) {
   const body = `<section class="hero wjc-hero">
     <div><p class="eyebrow">IIHF World Junior Championship</p><h1>${esc(cfg.name)}</h1>
     <p class="lede">${esc(cfg.dates)} · ${esc(cfg.hosts)}. Win probability for every game, a simulated bracket, and projected lines, pairs, power plays and goalies for all 10 teams, built on public roster projections and updated as rosters and results come in.</p>
-    <div class="countdown" data-until="${attr(cfg.schedule[0].utc)}"></div><p class="hero-cta"><a class="btn" href="/wjc/bracket/">Mock bracket &amp; tournament odds →</a></p></div>
+    <div class="countdown" data-until="${attr(cfg.schedule[0].utc)}"></div><p class="hero-cta"><a class="btn" href="/wjc/bracket/">Mock bracket &amp; tournament odds →</a> <a class="btn ghost" href="/wjc/pre/">Pre-tournament games →</a></p></div>
   </section>
+  ${homePreCard(ctx)}
   ${Object.entries(groups).map(([g, ts]) => `<h2 class="section-h">Group ${g} <span class="muted small">${g === "A" ? "Red Deer" : "Edmonton"}</span></h2><div class="wjc-grid">${ts.map(card).join("")}</div>`).join("")}
   <h2 class="section-h">Tournament odds <span class="muted small">from ${ctx.wjc.forecast.sims.toLocaleString()} simulated tournaments · <a href="/wjc/bracket/">mock bracket</a></span></h2>
   <section class="card" id="wjc-odds">${oddsTable(ctx)}</section>
@@ -73,10 +75,11 @@ export function wjcTeam(ctx, t) {
     <p class="muted">${stage(t.stage)} ${t.roster ? `Roster: ${esc(t.roster.source ?? "")}${t.roster.url ? ` · <a href="${attr(t.roster.url)}" target="_blank" rel="noopener">source</a>` : ""}` : `${t.counts.returnees} returning from 2026${t.counts.camp ? ` · ${t.counts.camp} summer showcase invites` : ""} · ${total} eligible`}</p></div>
   </section>
   ${thin ? `<div class="alert">Only ${total} players with confirmed ages found for ${esc(t.name)}. ${unk ? `${unk} spot${unk === 1 ? " is" : "s are"} filled with players marked <i class="wt unk">?</i> whose birthdates we couldn't confirm; some may have aged out. ` : ""}Most of this team is undrafted, so the lineup firms up once the camp roster is announced.</div>` : ""}
-  ${rep ? `<section class="card card-accent"><h2>Reported lines ${stage("reported")}</h2><p class="meta">${esc(rep.source ?? "")}${rep.url ? ` · <a href="${attr(rep.url)}" target="_blank" rel="noopener">source</a>` : ""}</p>
+  ${rep ? `<section class="card card-accent" id="lines"><h2>Reported lines ${stage("reported")}</h2><p class="meta">${esc(rep.label ?? rep.source ?? "")}${rep.url ? ` · <a href="${attr(rep.url)}" target="_blank" rel="noopener">source</a>` : ""}</p>
     ${(rep.lines ?? []).map((l, i) => `<div class="wline"><span class="slot">L${i + 1}</span>${l.map((n) => `<span class="wchip"><span class="wn">${esc(n)}</span></span>`).join("")}</div>`).join("")}
     ${(rep.pairs ?? []).map((l, i) => `<div class="wline"><span class="slot">D${i + 1}</span>${l.map((n) => `<span class="wchip"><span class="wn">${esc(n)}</span></span>`).join("")}</div>`).join("")}
-    ${rep.goalie ? `<div class="wline"><span class="slot">G</span><span class="wchip"><span class="wn">${esc(rep.goalie)}</span></span></div>` : ""}</section>` : ""}
+    ${(rep.goalies ?? (rep.goalie ? [rep.goalie] : [])).length ? `<div class="wline"><span class="slot">G</span>${(rep.goalies ?? [rep.goalie]).map((n) => `<span class="wchip"><span class="wn">${esc(n)}</span></span>`).join("")}</div>` : ""}
+    ${(rep.extras ?? []).length ? `<div class="wline"><span class="slot">X</span>${rep.extras.map((n) => `<span class="wchip"><span class="wn">${esc(n)}</span></span>`).join("")}</div>` : ""}</section>` : ""}
   <div class="layout"><div>
     ${teamForecast(ctx, t)}
     <section class="card"><h2>Projected lines ${stage(t.stage)}</h2>
@@ -88,6 +91,7 @@ export function wjcTeam(ctx, t) {
       ${why ? `<details class="why"><summary>Why each player is where they are</summary><ul>${why}</ul></details>` : ""}
     </section>
   </div><aside class="side">
+    ${teamPreCard(ctx, t)}
     <section class="card"><h2>Schedule</h2><div class="table-wrap"><table class="tbl compact"><tbody>${cfg.schedule.filter((g) => g.a === t.code || g.b === t.code).map((g) => `<tr><td>${localTime(g.utc, "datetime")}</td><td>vs ${esc(cfg.teams.find((x) => x.code === (g.a === t.code ? g.b : g.a)).name)}</td></tr>`).join("")}</tbody></table></div></section>
     <section class="card"><h2>Other teams</h2><div class="flag-list">${cfg.teams.filter((x) => x.code !== t.code).map((x) => `<a href="/wjc/${code(x.code)}/">${x.flag} ${esc(x.name)}</a>`).join("")}</div></section>
   </aside></div>

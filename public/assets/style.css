@@ -1579,3 +1579,24 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); }
 .rec-tiles .tile-stat b .flag .flag-img { width: 30px; height: 20px; }
 .rec-tiles .tile-stat span { display: block; margin-top: 4px; }
 @media (max-width: 560px) { .rec-tiles .tile-stat b { font-size: 1.15em; gap: 8px; } }
+
+/* WJC pre-tournament games */
+.pre-home { margin: 0 0 20px; }
+.pre-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.pre-head h2 { margin: 0; }
+.pre-livebadge { font: 800 11px/1 var(--display); background: #e5484d; color: #fff; padding: 3px 7px; border-radius: 99px; vertical-align: middle; margin-left: 6px; }
+.pre-grid, .pre-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.pre-stack { display: grid; gap: 8px; }
+.pg { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); color: inherit; }
+.pg:hover { text-decoration: none; border-color: var(--muted); }
+.pg-hot { border-color: var(--muted); }
+.pg-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.pg-team { display: flex; align-items: center; gap: 8px; }
+.pg-team b { flex: 1; font-weight: 700; }
+.pg-team em { font-style: normal; font: 800 18px/1 var(--display); min-width: 1ch; }
+.pg-team:not(.won)[data-x], .pg[data-status="final"] .pg-team:not(.won) { opacity: .7; }
+.pg-foot { font-size: 11px; color: var(--muted); }
+.pg-lg .pg-team b { font-size: 16px; }
+.pre-meta { margin: 4px 2px 0; }
+.pre-lines-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.ss-wjc .ss-st, .lb-wjc .lb-st { font-weight: 700; }

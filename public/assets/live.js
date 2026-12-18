@@ -147,14 +147,15 @@
     const list = sorted(), n = list.filter((g) => LIVE.has(g.gameState)).length;
     document.title = document.title.replace(/^\(\d+ live\) /, "");
     if (n) document.title = `(${n} live) ${document.title}`;
+    const ex = window.LC?.wjcChips?.(strip ? "ss" : "lb") ?? ""; // World Juniors exhibition games (public/assets/wjc-pre.js)
     if (strip) {
-      const html = list.map(ssGame).join("") + `<a class="ss-game ss-all" href="/scores/"><b>Full scoreboard</b><span>Goals, shots, win odds →</span></a>`;
+      const html = ex + list.map(ssGame).join("") + `<a class="ss-game ss-all" href="/scores/"><b>Full scoreboard</b><span>Goals, shots, win odds →</span></a>`;
       if (html !== lastRender) { const left = strip.scrollLeft; strip.innerHTML = html; strip.scrollLeft = left; lastRender = html; window.LC?.swapLogos?.(); }
       return;
     }
     if (!bar) return;
-    if (!list.length) { bar.hidden = true; return; }
-    const html = `<span class="lb-lbl">${n ? `<span class="live-dot">${n} live</span>` : "Today"}</span><div class="lb-scroll">${list.map(chip).join("")}<a class="lb-game lb-all" href="/scores/">All scores →</a></div>`;
+    if (!list.length && !ex) { bar.hidden = true; return; }
+    const html = `<span class="lb-lbl">${n ? `<span class="live-dot">${n} live</span>` : "Today"}</span><div class="lb-scroll">${ex}${list.map(chip).join("")}<a class="lb-game lb-all" href="/scores/">All scores →</a></div>`;
     if (html === lastRender) return;
     const keep = bar.querySelector(".lb-scroll")?.scrollLeft ?? 0; // a refresh shouldn't snap the strip back to the start
     bar.innerHTML = `<div class="wrap lb-in">${html}</div>`; bar.hidden = false;
@@ -195,7 +196,7 @@
     games = list; detect(list); paint(); bumps(); renderMine();
     try { dispatchEvent(new CustomEvent("lc:scores", { detail: list })); } catch {}
   }
-  LC.live = { ingest, games: () => games, poll };
+  LC.live = { ingest, games: () => games, poll, toast, repaint: () => { lastRender = ""; paint(); } };
 
   // ---------- "My teams" panel on the home page ----------
   let appData = null, appAt = 0;
@@ -230,6 +231,8 @@
   addStars(); syncStars(); addBell(); renderMine();
   new MutationObserver(() => { addStars(); syncStars(); }).observe(document.body, { childList: true, subtree: true });
   poll();
+  // World Juniors exhibition games (Dec 17-23): their scores join the strip and update on their own.
+  if (Date.now() < Date.parse("2026-12-24T14:00:00Z")) import("/assets/wjc-pre.js").catch(() => {});
   // Faster while a game is on, slower when nothing is live.
   (function loop() { setTimeout(() => { if (!document.hidden) poll(); loop(); }, games.some((g) => LIVE.has(g.gameState)) ? 10000 : 25000); })();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });

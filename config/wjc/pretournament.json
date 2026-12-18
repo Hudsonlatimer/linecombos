@@ -1,0 +1,21 @@
+{
+  "_help": "Pre-tournament (exhibition) games, Dec 17-23 2026. Times are Mountain Time on the sources (UTC-7), stored here as UTC. These games do not count in the tournament standings. Results are read from icehockeyworldjuniors.com on every build and in the browser; add a `result` here ({ \"a\": 3, \"b\": 2, \"ot\": \"OT\" }) to override or to fill one in by hand. `lines` can hold the lineup a reporter published for that game: { \"CAN\": { \"lines\": [[...]], \"pairs\": [[...]], \"goalie\": \"...\" } }.",
+  "sources": [
+    { "name": "Hockey Canada: Road to World Juniors", "url": "https://www.hockeycanada.ca/en-ca/news/road-to-world-juniors-set-2027-wjc" },
+    { "name": "icehockeyworldjuniors.com: pre-tournament schedule and results", "url": "https://icehockeyworldjuniors.com/pre-tournament-schedule/" }
+  ],
+  "games": [
+    { "n": 1, "utc": "2026-12-18T02:00:00Z", "a": "GER", "b": "SUI", "city": "Cold Lake", "venue": "Imperial Oil Place Arena", "result": { "a": 0, "b": 6 }, "note": "Lars Steiner (St. Louis prospect) had five points for Switzerland." },
+    { "n": 2, "utc": "2026-12-19T02:30:00Z", "a": "CAN", "b": "FIN", "city": "Red Deer", "venue": "Marchant Crane Centrium", "headline": true },
+    { "n": 3, "utc": "2026-12-19T20:00:00Z", "a": "SUI", "b": "SVK", "city": "Camrose", "venue": "Camrose Recreation Centre" },
+    { "n": 4, "utc": "2026-12-20T02:00:00Z", "a": "LAT", "b": "GER", "city": "Lloydminster", "venue": "Cenovus Energy Hub" },
+    { "n": 5, "utc": "2026-12-21T00:00:00Z", "a": "CAN", "b": "SWE", "city": "Red Deer", "venue": "Marchant Crane Centrium", "headline": true },
+    { "n": 6, "utc": "2026-12-21T02:30:00Z", "a": "SVK", "b": "CZE", "city": "Red Deer", "venue": "Gary W. Harris Canada Games Centre" },
+    { "n": 7, "utc": "2026-12-22T02:00:00Z", "a": "USA", "b": "LAT", "city": "Red Deer", "venue": "Marchant Crane Centrium" },
+    { "n": 8, "utc": "2026-12-22T02:00:00Z", "a": "NOR", "b": "GER", "city": "Blackfalds", "venue": "Eagle Builders Centre" },
+    { "n": 9, "utc": "2026-12-23T00:00:00Z", "a": "CAN", "b": "SWE", "city": "Edmonton", "venue": "Rogers Place", "headline": true },
+    { "n": 10, "utc": "2026-12-23T02:00:00Z", "a": "SUI", "b": "FIN", "city": "Camrose", "venue": "Camrose Recreation Centre" },
+    { "n": 11, "utc": "2026-12-23T20:00:00Z", "a": "NOR", "b": "SVK", "city": "Blackfalds", "venue": "Eagle Builders Centre" },
+    { "n": 12, "utc": "2026-12-24T02:00:00Z", "a": "CZE", "b": "USA", "city": "Blackfalds", "venue": "Eagle Builders Centre" }
+  ]
+}
