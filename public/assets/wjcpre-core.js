@@ -1,6 +1,7 @@
 // Pre-tournament (exhibition) games for the World Juniors: shared by the build (Node) and the browser.
 // Parses the results table on icehockeyworldjuniors.com, matches each row to a scheduled game, and works out each game's status.
 export const SOURCE_URL = "https://icehockeyworldjuniors.com/pre-tournament-schedule/";
+export const HC_URL = "https://www.hockeycanada.ca/api/getExhibitionData?modelType=scoresAndSchedule&eventId=7&subseasonId=1144&exhibitionId=1168&lang=en-ca";
 export const NAME_TO_CODE = { canada: "CAN", "united states": "USA", usa: "USA", sweden: "SWE", finland: "FIN", czechia: "CZE", "czech republic": "CZE", slovakia: "SVK", switzerland: "SUI", germany: "GER", latvia: "LAT", norway: "NOR" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const GAME_MS = 3 * 3600e3; // a game is "in progress" for three hours after puck drop
@@ -36,15 +37,27 @@ export function parseResults(html) {
  * Schedule + scraped rows + hand-entered results → games with { status, result }.
  * A hand-entered result wins. A row is matched by the two teams and the Mountain Time date.
  */
-export function merge(games, rows, now = Date.now()) {
+export function merge(games, rows, now = Date.now(), hc = []) {
   return games.map((g) => {
     let result = g.result ? { a: g.result.a, b: g.result.b, ot: g.result.ot ?? null, source: "manual" } : null;
+    // Hockey Canada's own feed (scores, period, clock, shots, goals) beats the results table when it has the game.
+    const h = hc.find((x) => x.date === ymd(g.utc) && ((x.a === g.a && x.b === g.b) || (x.a === g.b && x.b === g.a)));
+    const flip = h && h.a !== g.a;
+    const side = (o) => (flip ? { a: o.b, b: o.a } : o);
+    let live = null, detail = null;
+    if (h) {
+      detail = { id: h.id, sog: side(h.sog), goals: h.goals.map((x) => ({ ...x, team: x.team })), period: h.period, label: h.label, pim: h.pim ? side(h.pim) : null };
+      const sc = side({ a: h.sa, b: h.sb });
+      if (h.state === "final" && !result) result = { ...sc, ot: h.ot, source: "hc" };
+      else if (h.state === "live") live = { ...sc, label: h.label, period: h.period };
+    }
     if (!result) {
       const day = mtDate(g.utc);
       const r = rows.find((x) => x.date === day && ((x.a === g.a && x.b === g.b) || (x.a === g.b && x.b === g.a)));
       if (r) result = x2(r, g);
     }
-    return { ...g, result, status: statusOf(g, result, now) };
+    const status = live ? "live" : statusOf(g, result, now);
+    return { ...g, result, live, detail, status };
   });
 }
 const x2 = (r, g) => (r.a === g.a ? { a: r.sa, b: r.sb, ot: r.ot, source: "scrape" } : { a: r.sb, b: r.sa, ot: r.ot, source: "scrape" });
@@ -68,4 +81,48 @@ export function records(games) {
     }
   }
   return r;
+}
+
+/** A calendar date in Mountain Time as "2026-12-18" (same -7h shift as mtDate). */
+export function ymd(utc) { return new Date(Date.parse(utc) - 7 * 3600e3).toISOString().slice(0, 10); }
+
+/**
+ * Hockey Canada's exhibition feed (/api/getExhibitionData) → [{ id, date, a, b, sa, sb, state, label, period, ot, sog, pim, goals }].
+ * state: "final" | "live" | "scheduled". Their startDateTime carries a wrong offset, so only its date part is used.
+ */
+export function parseHC(json) {
+  const out = [];
+  const walk = (o) => {
+    if (!o || typeof o !== "object") return;
+    if (o.GameOverview) {
+      const ov = o.GameOverview, d = o.GameDetail ?? {};
+      const code = (t) => (t?.abbr === "CZE" || t?.abbr ? t.abbr : null);
+      const home = ov.home, away = ov.away; if (!code(home) || !code(away)) return;
+      const st = String(ov.status ?? "").toLowerCase();
+      const state = st === "completed" || st === "final" ? "final" : st === "scheduled" || st === "" ? "scheduled" : "live";
+      const tot = (v) => (Array.isArray(v) ? v.reduce((n, x) => n + (+x.value || 0), 0) : v ?? null);
+      const abbrOf = { [home.id]: home.abbr, [away.id]: away.abbr };
+      const goals = (o.GameSummary ?? []).filter((e) => e.type === "goal").map((e) => ({
+        team: abbrOf[e.teamId] ?? null, player: e.player, assists: String(e.details ?? "").replace(/^Assists?:\s*/i, "").replace(/^Unassisted.*$/i, ""),
+        period: e.timeInterval, clock: e.clockTimeString, strength: e.strength || "", score: [e.awayTeamScore, e.homeTeamScore],
+      }));
+      out.push({
+        id: ov.id, date: String(ov.startDateTime ?? "").slice(0, 10), a: away.abbr, b: home.abbr, sa: away.score ?? 0, sb: home.score ?? 0, state,
+        label: ov.gameStatusLabel ?? "", period: d.currentPeriod ?? null, ot: ov.shootout ? "SO" : ov.overtime ? "OT" : null,
+        sog: { a: tot(d.awayShotsOnGoal), b: tot(d.homeShotsOnGoal) }, pim: d.awayPimTotal != null ? { a: tot(d.awayPimTotal), b: tot(d.homePimTotal) } : null, goals,
+      });
+      return;
+    }
+    for (const v of Object.values(o)) walk(v);
+  };
+  walk(json);
+  return out;
+}
+
+const PER = (n) => (n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : n === 4 ? "OT" : n === 5 ? "SO" : `P${n}`);
+const e = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+/** The scoring summary for one game, as HTML (the build and the browser both use it). Empty string when there are no goals. */
+export function goalsHtml(goals) {
+  if (!goals?.length) return "";
+  return `<ul class="pre-goals">${goals.map((x) => `<li><span class="pg-gt">${PER(x.period)} ${e(x.clock)}</span><b>${e(x.team)}</b> ${e(x.player)}${x.strength ? ` <i>${e(String(x.strength).toUpperCase())}</i>` : ""}${x.assists ? ` <span class="muted">(${e(x.assists)})</span>` : ""}</li>`).join("")}</ul>`;
 }

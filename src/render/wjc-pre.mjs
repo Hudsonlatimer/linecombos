@@ -1,27 +1,29 @@
 // World Juniors pre-tournament (exhibition) games: the /wjc/pre/ page, the home-page card, and the team-page box.
 // The markup carries data- hooks (data-pre-n, data-s, data-st) so public/assets/wjc-pre.js can update scores in place.
 import { esc, attr, localTime, page, stage } from "./html.mjs";
-import { mtDate } from "../../public/assets/wjcpre-core.js";
+import { mtDate, goalsHtml } from "../../public/assets/wjcpre-core.js";
 
 const code = (c) => c.toLowerCase();
 const WEEKDAY = (utc) => new Date(Date.parse(utc) - 7 * 3600e3).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 
 const stText = (g) => {
   if (g.status === "final") return `Final${g.result.ot ? ` ${g.result.ot}` : ""}`;
-  if (g.status === "live") return `<span class="live-dot">In progress</span>`;
+  if (g.status === "live") return `<span class="live-dot">${esc(g.live?.label && !/^\d/.test(g.live.label) ? g.live.label : "In progress")}</span>`;
   if (g.status === "awaiting") return "Score pending";
   return localTime(g.utc, "datetime");
 };
 
+const shots = (g) => (g.detail?.sog?.a != null && g.status !== "scheduled" ? `Shots ${g.detail.sog.a}–${g.detail.sog.b}` : "");
+
 /** One game as a small card: used on the home page, the hub and team pages. */
 export function gameCard(cfg, g, { focus = null, big = false } = {}) {
   const T = Object.fromEntries(cfg.teams.map((t) => [t.code, t]));
-  const r = g.result;
+  const r = g.result ?? g.live;
   const team = (c, side) => `<span class="pg-team${r && (side === "a" ? r.a > r.b : r.b > r.a) ? " won" : ""}${c === focus ? " me" : ""}"><span class="pg-flag">${T[c].flag}</span><b>${esc(big ? T[c].name : c)}</b><em data-s="${side}">${r ? (side === "a" ? r.a : r.b) : ""}</em></span>`;
   const p = g.p != null && g.status !== "final" ? `<span class="pg-p" title="Our rating model's win chance if both teams dress their best players. Exhibition lineups rotate, so treat it loosely.">${g.p >= 0.5 ? `${esc(g.a)} ${Math.round(g.p * 100)}%` : `${esc(g.b)} ${Math.round((1 - g.p) * 100)}%`}</span>` : "";
   return `<a class="pg${big ? " pg-lg" : ""}${g.headline ? " pg-hot" : ""}" id="g${g.n}" href="/wjc/pre/#g${g.n}" data-pre-n="${g.n}" data-a="${attr(g.a)}" data-b="${attr(g.b)}" data-utc="${attr(g.utc)}" data-status="${g.status}">
     <span class="pg-top"><span class="pg-kind">Exhibition</span><span class="pg-st" data-st>${stText(g)}</span><span class="pg-where">${esc(g.city)}</span></span>
-    ${team(g.a, "a")}${team(g.b, "b")}${p ? `<span class="pg-foot">${p}</span>` : ""}</a>`;
+    ${team(g.a, "a")}${team(g.b, "b")}${p || shots(g) ? `<span class="pg-foot">${shots(g) || p}</span>` : ""}</a>`;
 }
 
 /** Which games to feature right now: anything in progress, then the next few, then the latest finals. */
@@ -92,10 +94,10 @@ export function prePage(ctx) {
   const done = pre.games.filter((g) => g.status === "final").length;
   const body = `<section class="hero wjc-hero"><div><p class="eyebrow">Road to World Juniors</p><h1>Pre-tournament games</h1>
     <p class="lede">Twelve exhibition games in six Alberta communities, Dec 17 to 23. They don't count in the standings, but they're the last look at every lineup before puck drop on Dec 26. ${done} of ${pre.games.length} played.</p>
-    <p class="pre-live-note muted small" id="pre-live-note">Scores are checked every 20 seconds during games (every minute otherwise) while this page is open. <span data-pre-checked></span></p>
+    <p class="pre-live-note muted small" id="pre-live-note">Scores, shots and goals come from Hockey Canada's official feed and refresh every 20 seconds during games while this page is open. <span data-pre-checked></span></p>
     <p class="hero-cta"><a class="btn" href="/wjc/">Tournament odds &amp; projected lines →</a></p></div></section>
   <div class="layout"><div>
-  ${[...byDay.entries()].map(([day, gs]) => `<h2 class="section-h">${esc(WEEKDAY(gs[0].utc))}</h2><div class="pre-days" data-pre-wrap>${gs.map((g) => `<div class="pre-item">${gameCard(cfg, g, { big: true })}<p class="pre-meta muted small">${esc(g.venue)}, ${esc(g.city)}${g.note ? ` · ${esc(g.note)}` : ""}</p></div>`).join("")}</div>`).join("")}
+  ${[...byDay.entries()].map(([day, gs]) => `<h2 class="section-h">${esc(WEEKDAY(gs[0].utc))}</h2><div class="pre-days" data-pre-wrap>${gs.map((g) => `<div class="pre-item">${gameCard(cfg, g, { big: true })}<p class="pre-meta muted small">${esc(g.venue)}, ${esc(g.city)}${g.note ? ` · ${esc(g.note)}` : ""}</p><div data-goals="${g.n}">${goalsHtml(g.detail?.goals)}</div></div>`).join("")}</div>`).join("")}
   ${withLines.length ? `<h2 class="section-h" id="lines">Lines for all 10 teams</h2><div class="pre-lines-grid">${withLines.map((t) => (t.reported ? lineBlock(t) : projBlock(t))).join("")}</div>
     <p class="muted small">Teams marked Reported have lines a team or reporter published (practice lines count). The rest are our projection from each final roster, and switch to the real lines as they are reported.</p>` : ""}
   </div><aside class="side">

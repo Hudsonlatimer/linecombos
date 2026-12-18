@@ -1606,3 +1606,7 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); }
 .pre-lines .wline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pre-lines .wchip { flex: 1 1 0; min-width: 0; }
 .pre-lines .wchip .wn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pre-goals { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.pre-goals li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.pre-goals .pg-gt { font: 700 11px/1 var(--mono, monospace); color: var(--muted); min-width: 68px; }
+.pre-goals i { font-style: normal; font-size: 10px; font-weight: 800; color: var(--muted); }

@@ -342,7 +342,7 @@ for (const p of Object.values(profiles)) await put(`/players/${p.id}/`, X.profil
 await put("/wjc/", wjcHub(ctx));
 await put("/wjc/bracket/", bracketPage(ctx));
 await put("/wjc/pre/", prePage(ctx));
-await write("data/wjc-pre.json", JSON.stringify({ built: wjc.pre.built, games: wjc.pre.games, teams: Object.fromEntries(wjc.cfg.teams.map((t) => [t.code, { name: t.name, flag: t.flag }])), scrape: wjc.pre.scrape }));
+await write("data/wjc-pre.json", JSON.stringify({ built: wjc.pre.built, games: wjc.pre.games, teams: Object.fromEntries(wjc.cfg.teams.map((t) => [t.code, { name: t.name, flag: t.flag }])), scrape: wjc.pre.scrape, hc: wjc.pre.hc }));
 await write("data/wjc-live.json", JSON.stringify({ built: wjc.forecast.built, wikiApi: WIKI_URL, wikiPage: wjc.forecast.resultsSource?.url ?? "https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships", T: wjc.forecast.T,
   cfg: { teams: wjc.cfg.teams.map((t) => ({ code: t.code, name: t.name, group: t.group, flag: t.flag })), schedule: wjc.cfg.schedule },
   ratings: Object.fromEntries(Object.entries(wjc.forecast.ratings).map(([c, r]) => [c, { rating: r.rating, prior: r.prior, roster: r.roster }])), results: wjc.forecast.results, playoffResults: wjc.forecast.playoffResults }));
@@ -406,6 +406,8 @@ await write("vercel.json", JSON.stringify({
     { source: "/live/standings/:date/", destination: "https://api-web.nhle.com/v1/standings/:date" },
     { source: "/live/club/:abbr/", destination: `https://api-web.nhle.com/v1/club-stats/:abbr/${league.seasonId}/2` },
     // Exhibition scores for the World Juniors (public/assets/wjc-pre.js reads this table).
+    // Hockey Canada's own exhibition feed: scores, period, shots and goals while a game is on.
+    { source: "/live/wjc-hc/", destination: "https://www.hockeycanada.ca/api/getExhibitionData?modelType=scoresAndSchedule&eventId=7&subseasonId=1144&exhibitionId=1168&lang=en-ca" },
     { source: "/live/wjc-pre/", destination: "https://icehockeyworldjuniors.com/pre-tournament-schedule/" },
     { source: "/live/skater/:report/", destination: "https://api.nhle.com/stats/rest/en/skater/:report" },
     { source: "/live/goalie/:report/", destination: "https://api.nhle.com/stats/rest/en/goalie/:report" },

@@ -27,7 +27,7 @@ export async function get(url, opts = {}) {
   return getOne(url, opts);
 }
 
-async function getOne(url, { ttl = 0, text = false } = {}) {
+async function getOne(url, { ttl = 0, text = false, headers = null } = {}) {
   if (!made) { await fs.mkdir(CACHE, { recursive: true }); made = true; }
   const file = path.join(CACHE, url.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "_").slice(-180) + (text ? ".txt" : ".json"));
   if (ttl > 0 && !FRESH) {
@@ -42,7 +42,7 @@ async function getOne(url, { ttl = 0, text = false } = {}) {
   }
   for (let attempt = 1; ; attempt++) {
     try {
-      const r = await fetch(url, { headers: { "User-Agent": "linecombos-site-builder" } });
+      const r = await fetch(url, { headers: headers ?? { "User-Agent": "linecombos-site-builder" } });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error(`${r.status} ${url}`);
       const body = await r.text();

@@ -52,3 +52,24 @@ test("records: overtime loss is not a regulation loss", () => {
   assert.deepEqual(r.SUI, { gp: 1, w: 1, l: 0, otl: 0, gf: 6, ga: 0 });
   assert.equal(r.GER.l, 1);
 });
+
+import { parseHC, goalsHtml } from "../public/assets/wjcpre-core.js";
+const HC = { dateGames: [{ games: [{
+  GameOverview: { id: 1, status: "completed", gameStatusLabel: "Final", home: { id: 10, abbr: "SUI", score: 2 }, away: { id: 20, abbr: "GER", score: 1 }, startDateTime: "2026-12-17T19:00:00-06:00", overtime: true },
+  GameDetail: { currentPeriod: 4, awayShotsOnGoal: [{ period: "1", value: 3 }, { period: "2", value: 4 }], homeShotsOnGoal: 20 },
+  GameSummary: [{ type: "penalty" }, { type: "goal", teamId: 10, player: "A Skater", timeInterval: 4, clockTimeString: "01:10", details: "Assists: B One, C Two", strength: "pp", awayTeamScore: 1, homeTeamScore: 2 }],
+}] }] };
+test("Hockey Canada feed: state, orientation, shots and goals", () => {
+  const [h] = parseHC(HC);
+  assert.equal(h.state, "final"); assert.equal(h.ot, "OT"); assert.deepEqual(h.sog, { a: 7, b: 20 });
+  assert.equal(h.goals.length, 1); assert.equal(h.goals[0].team, "SUI");
+  const g = merge([{ n: 1, utc: "2026-12-18T02:00:00Z", a: "SUI", b: "GER" }], [], Date.parse("2026-12-18T12:00:00Z"), [h])[0];
+  assert.deepEqual(g.result, { a: 2, b: 1, ot: "OT", source: "hc" }); // flipped into schedule order
+  assert.deepEqual(g.detail.sog, { a: 20, b: 7 });
+  assert.match(goalsHtml(g.detail.goals), /OT 01:10.*SUI.*A Skater.*PP/);
+});
+test("a game Hockey Canada marks as anything but scheduled/completed is live", () => {
+  const live = JSON.parse(JSON.stringify(HC)); live.dateGames[0].games[0].GameOverview.status = "in progress"; live.dateGames[0].games[0].GameOverview.gameStatusLabel = "2nd 12:00";
+  const g = merge([{ n: 1, utc: "2026-12-18T02:00:00Z", a: "GER", b: "SUI" }], [], Date.parse("2026-12-18T03:00:00Z"), parseHC(live))[0];
+  assert.equal(g.status, "live"); assert.equal(g.live.label, "2nd 12:00"); assert.equal(g.result, null);
+});
