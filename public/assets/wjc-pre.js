@@ -5,6 +5,8 @@ import { parseResults, parseHC, merge, statusOf, goalsHtml, GAME_MS } from "./wj
 
 const LC = (window.LC ??= {});
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Hockey Canada's feed, republished every 30 s by .github/workflows/wjc-live.yml (their site blocks browsers and Vercel, and has no CORS).
+const HC_LIVE = "https://raw.githubusercontent.com/Hudsonlatimer/linecombos/live-data/wjc-hc.json";
 const END = Date.parse("2026-12-24T14:00:00Z");
 let base = null, games = [], checked = null, announced = new Set(), goalSeen = new Map(), source = "";
 
@@ -88,7 +90,7 @@ async function poll() {
   if (!base || Date.now() > END) return;
   let rows = null, hc = [];
   try {
-    const r = await fetch(`/live/wjc-hc/?t=${Math.floor(Date.now() / 30000)}`, { cache: "no-store" });
+    const r = await fetch(`${HC_LIVE}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
     if (r.ok) { hc = parseHC(await r.json()); if (hc.length) { checked = Date.now(); source = "hc"; } }
   } catch {}
   if (!hc.length) {

@@ -406,8 +406,6 @@ await write("vercel.json", JSON.stringify({
     { source: "/live/standings/:date/", destination: "https://api-web.nhle.com/v1/standings/:date" },
     { source: "/live/club/:abbr/", destination: `https://api-web.nhle.com/v1/club-stats/:abbr/${league.seasonId}/2` },
     // Exhibition scores for the World Juniors (public/assets/wjc-pre.js reads this table).
-    // Hockey Canada's own exhibition feed: scores, period, shots and goals while a game is on.
-    { source: "/live/wjc-hc/", destination: "https://www.hockeycanada.ca/api/getExhibitionData?modelType=scoresAndSchedule&eventId=7&subseasonId=1144&exhibitionId=1168&lang=en-ca" },
     { source: "/live/wjc-pre/", destination: "https://icehockeyworldjuniors.com/pre-tournament-schedule/" },
     { source: "/live/skater/:report/", destination: "https://api.nhle.com/stats/rest/en/skater/:report" },
     { source: "/live/goalie/:report/", destination: "https://api.nhle.com/stats/rest/en/goalie/:report" },

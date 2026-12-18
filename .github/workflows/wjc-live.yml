@@ -1,0 +1,53 @@
+name: WJC live feed
+
+# Hockey Canada's exhibition feed (live score, period, shots, goals) can't be read from a browser or from Vercel (Cloudflare turns both away),
+# but curl on a GitHub runner gets through. This job polls it every 30 seconds and publishes each change to the `live-data` branch,
+# which the site reads from raw.githubusercontent.com (open CORS, short cache). It queues itself again when it finishes.
+# Pushes made with the built-in token don't start other workflows, so this never triggers a site build.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/10 * * * *" # restarts the loop if it ever stops
+
+concurrency:
+  group: wjc-live
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      URL: https://www.hockeycanada.ca/api/getExhibitionData?modelType=scoresAndSchedule&eventId=7&subseasonId=1144&exhibitionId=1168&lang=en-ca
+    steps:
+      - name: Poll and publish
+        id: poll
+        run: |
+          # Only while the exhibition games are on: Dec 17 to Dec 24 (UTC).
+          now=$(date -u +%s)
+          if [ "$now" -gt "$(date -u -d '2026-12-24 14:00' +%s)" ] || [ "$now" -lt "$(date -u -d '2026-12-17 12:00' +%s)" ]; then echo "outside the exhibition window"; echo "stop=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          last=""
+          for i in $(seq 1 38); do
+            curl -s -m 20 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36" "$URL&_=$(date +%s)" -o live.json || true
+            if [ -s live.json ] && grep -q '"GameOverview"' live.json; then
+              h=$(sha1sum live.json | cut -d' ' -f1)
+              if [ "$h" != "$last" ]; then
+                last=$h
+                d=$(mktemp -d); cp live.json "$d/wjc-hc.json"; date -u +%FT%TZ > "$d/updated.txt"
+                (cd "$d" && git init -q && git checkout -q -b live-data && git add . \
+                  && git -c user.name=full-strength-bot -c user.email=actions@users.noreply.github.com commit -qm "live feed $(date -u +%T)" \
+                  && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-data) && echo "published at $(date -u +%T)" || echo "publish failed"
+              fi
+            else
+              echo "no feed this round"
+            fi
+            sleep 30
+          done
+      - name: Queue the next run
+        if: steps.poll.outputs.stop != 'true' && !cancelled()
+        run: gh workflow run wjc-live.yml --repo "$GITHUB_REPOSITORY" --ref main
