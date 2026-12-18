@@ -20,7 +20,7 @@ export function gameCard(cfg, g, { focus = null, big = false } = {}) {
   const team = (c, side) => `<span class="pg-team${r && (side === "a" ? r.a > r.b : r.b > r.a) ? " won" : ""}${c === focus ? " me" : ""}"><span class="pg-flag">${T[c].flag}</span><b>${esc(big ? T[c].name : c)}</b><em data-s="${side}">${r ? (side === "a" ? r.a : r.b) : ""}</em></span>`;
   const p = g.p != null && g.status !== "final" ? `<span class="pg-p" title="Our rating model's win chance if both teams dress their best players. Exhibition lineups rotate, so treat it loosely.">${g.p >= 0.5 ? `${esc(g.a)} ${Math.round(g.p * 100)}%` : `${esc(g.b)} ${Math.round((1 - g.p) * 100)}%`}</span>` : "";
   return `<a class="pg${big ? " pg-lg" : ""}${g.headline ? " pg-hot" : ""}" id="g${g.n}" href="/wjc/pre/#g${g.n}" data-pre-n="${g.n}" data-a="${attr(g.a)}" data-b="${attr(g.b)}" data-utc="${attr(g.utc)}" data-status="${g.status}">
-    <span class="pg-top"><span class="pg-st" data-st>${stText(g)}</span><span class="pg-where">${esc(g.city)}</span></span>
+    <span class="pg-top"><span class="pg-kind">Exhibition</span><span class="pg-st" data-st>${stText(g)}</span><span class="pg-where">${esc(g.city)}</span></span>
     ${team(g.a, "a")}${team(g.b, "b")}${p ? `<span class="pg-foot">${p}</span>` : ""}</a>`;
 }
 
@@ -60,6 +60,16 @@ export function teamPreCard(ctx, t) {
     <p class="muted small"><a href="/wjc/pre/">All exhibition games →</a></p></section>`;
 }
 
+const projBlock = (t) => {
+  const P = t.pool, nm = (id) => (P[id] ? `${P[id].first?.[0] ?? ""}. ${P[id].last}` : "");
+  const chips = (ids) => ids.map((id) => `<span class="wchip"><span class="wn">${esc(nm(id))}</span></span>`).join("");
+  const pr = t.projection;
+  return `<div class="card pre-lines"><h3>${t.flag} ${esc(t.name)} ${stage(t.stage)}</h3>
+    <p class="meta">${t.roster?.status === "final" ? "Built from the final roster" : "Projected"} by our model. Replaced by the real lines once they are reported. <a href="/wjc/${code(t.code)}/">Full lineup →</a></p>
+    ${pr.lines.map((l, i) => `<div class="wline"><span class="slot">L${i + 1}</span>${chips(l)}</div>`).join("")}
+    ${pr.pairs.map((l, i) => `<div class="wline"><span class="slot">D${i + 1}</span>${chips(l)}</div>`).join("")}
+    ${pr.goalies.length ? `<div class="wline"><span class="slot">G</span>${chips(pr.goalies)}</div>` : ""}</div>`;
+};
 const lineBlock = (t) => {
   const r = t.reported;
   if (!r) return "";
@@ -78,7 +88,7 @@ export function prePage(ctx) {
   for (const g of pre.games) { const k = mtDate(g.utc); (byDay.get(k) ?? byDay.set(k, []).get(k)).push(g); }
   const recRows = cfg.teams.map((t) => ({ t, r: pre.records[t.code] ?? { gp: 0, w: 0, l: 0, otl: 0, gf: 0, ga: 0 } }))
     .sort((a, b) => b.r.w * 2 + b.r.otl - (a.r.w * 2 + a.r.otl) || (b.r.gf - b.r.ga) - (a.r.gf - a.r.ga));
-  const withLines = cfg.teams.map((t) => teams[t.code]).filter((t) => t.reported);
+  const withLines = cfg.teams.map((t) => teams[t.code]).sort((a, b) => !!b.reported - !!a.reported);
   const done = pre.games.filter((g) => g.status === "final").length;
   const body = `<section class="hero wjc-hero"><div><p class="eyebrow">Road to World Juniors</p><h1>Pre-tournament games</h1>
     <p class="lede">Twelve exhibition games in six Alberta communities, Dec 17 to 23. They don't count in the standings, but they're the last look at every lineup before puck drop on Dec 26. ${done} of ${pre.games.length} played.</p>
@@ -86,8 +96,8 @@ export function prePage(ctx) {
     <p class="hero-cta"><a class="btn" href="/wjc/">Tournament odds &amp; projected lines →</a></p></div></section>
   <div class="layout"><div>
   ${[...byDay.entries()].map(([day, gs]) => `<h2 class="section-h">${esc(WEEKDAY(gs[0].utc))}</h2><div class="pre-days" data-pre-wrap>${gs.map((g) => `<div class="pre-item">${gameCard(cfg, g, { big: true })}<p class="pre-meta muted small">${esc(g.venue)}, ${esc(g.city)}${g.note ? ` · ${esc(g.note)}` : ""}</p></div>`).join("")}</div>`).join("")}
-  ${withLines.length ? `<h2 class="section-h" id="lines">Lines in the exhibition games</h2><div class="pre-lines-grid">${withLines.map(lineBlock).join("")}</div>
-    <p class="muted small">Reported lines are the ones a team or reporter published (practice lines count). Each team is added when its lines are reported.</p>` : ""}
+  ${withLines.length ? `<h2 class="section-h" id="lines">Lines for all 10 teams</h2><div class="pre-lines-grid">${withLines.map((t) => (t.reported ? lineBlock(t) : projBlock(t))).join("")}</div>
+    <p class="muted small">Teams marked Reported have lines a team or reporter published (practice lines count). The rest are our projection from each final roster, and switch to the real lines as they are reported.</p>` : ""}
   </div><aside class="side">
     <section class="card"><h2>Exhibition record</h2><div class="table-wrap"><table class="tbl compact"><thead><tr><th>Team</th><th class="n">GP</th><th class="n">W</th><th class="n">L</th><th class="n">OTL</th><th class="n">GF</th><th class="n">GA</th></tr></thead><tbody>
     ${recRows.map(({ t, r }) => `<tr><td><a href="/wjc/${code(t.code)}/">${t.flag} ${esc(t.name)}</a></td><td class="n">${r.gp}</td><td class="n">${r.w}</td><td class="n">${r.l}</td><td class="n">${r.otl}</td><td class="n">${r.gf}</td><td class="n">${r.ga}</td></tr>`).join("")}

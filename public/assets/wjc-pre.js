@@ -45,7 +45,7 @@ LC.wjcChips = (kind) => {
   const flag = (c) => base.teams[c]?.flag ?? "";
   return show.map((g) => {
     const fin = g.status === "final", live = g.status === "live", r = g.result;
-    const st = live ? `<span class="live-dot">WJC</span>` : fin ? `WJC · Final${r.ot ? ` ${r.ot}` : ""}` : g.status === "awaiting" ? "WJC · pending" : `WJC · ${time(g.utc)}`;
+    const st = live ? `<span class="live-dot">Exhibition</span>` : fin ? `Exhibition · Final${r.ot ? ` ${r.ot}` : ""}` : g.status === "awaiting" ? "Exhibition · pending" : `Exhibition · ${time(g.utc)}`;
     const sc = (side) => (fin ? `<em>${r[side]}</em>` : "");
     if (kind === "lb") return `<a class="lb-game lb-wjc${live ? " is-live" : ""}" href="/wjc/pre/#g${g.n}"><span class="lb-t">${flag(g.a)}<b>${esc(g.a)}</b>${sc("a")}</span><span class="lb-t">${flag(g.b)}<b>${esc(g.b)}</b>${sc("b")}</span><span class="lb-st">${st}</span></a>`;
     return `<a class="ss-game ss-wjc${live ? " is-live" : ""}" href="/wjc/pre/#g${g.n}"><span class="ss-team">${flag(g.a)}<b>${esc(g.a)}</b>${sc("a")}</span><span class="ss-team">${flag(g.b)}<b>${esc(g.b)}</b>${sc("b")}</span><span class="ss-st">${st}</span></a>`;

@@ -1600,3 +1600,9 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); }
 .pre-meta { margin: 4px 2px 0; }
 .pre-lines-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
 .ss-wjc .ss-st, .lb-wjc .lb-st { font-weight: 700; }
+.pg-kind { font: 700 10px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; background: var(--soft); color: var(--muted); padding: 3px 6px; border-radius: 99px; margin-right: auto; }
+.pg-top { align-items: center; gap: 8px; }
+.pre-lines-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.pre-lines .wline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pre-lines .wchip { flex: 1 1 0; min-width: 0; }
+.pre-lines .wchip .wn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
