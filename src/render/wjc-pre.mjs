@@ -46,7 +46,7 @@ export function homePreCard(ctx) {
   const can = ctx.wjc.teams.CAN;
   return `<section class="card pre-home" data-pre-wrap>
     <div class="pre-head"><div><p class="eyebrow">Road to World Juniors · exhibition games</p><h2>${done} of ${pre.games.length} played <span class="pre-livebadge" data-pre-live hidden>LIVE</span></h2></div><a class="more" href="/wjc/pre/">All games, scores &amp; lineups →</a></div>
-    <div class="pre-grid">${show.map((g) => gameCard(cfg, g)).join("")}</div>
+    <div class="wpre-grid">${show.map((g) => gameCard(cfg, g)).join("")}</div>
     <p class="pre-foot muted small">Scores post minutes after the final horn and refresh on their own. ${can?.stage === "reported" ? `Canada's lines: <a href="/wjc/can/#lines">see them</a>. ` : ""}The tournament starts <a href="/wjc/">Dec 26 →</a></p>
   </section>`;
 }

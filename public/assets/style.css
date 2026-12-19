@@ -1585,7 +1585,7 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); }
 .pre-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .pre-head h2 { margin: 0; }
 .pre-livebadge { font: 800 11px/1 var(--display); background: #e5484d; color: #fff; padding: 3px 7px; border-radius: 99px; vertical-align: middle; margin-left: 6px; }
-.pre-grid, .pre-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.wpre-grid, .pre-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .pre-stack { display: grid; gap: 8px; }
 .pg { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); color: inherit; }
 .pg:hover { text-decoration: none; border-color: var(--muted); }
@@ -1626,3 +1626,5 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); }
 .gc-box h3 { margin: 0 0 6px; }
 .tbl tr.hot td { font-weight: 700; }
 .gc-link { font-size: 12px; margin-left: 6px; }
+/* Side-by-side team cards on a game page start at the same height */
+.pre-grid > *, .gc-grid > * { margin-top: 0 !important; align-self: start; }
