@@ -1672,3 +1672,12 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); }
   .pre-lines .slot { min-width: 22px; font-size: 10px; }
   .pre-lines .wline { gap: 4px; }
 }
+
+/* WJC chips in the score strip and live bar: teams stacked, score on the right, label underneath */
+.ss-wjc, .lb-wjc { grid-template-columns: 1fr; gap: 4px; min-width: 156px; text-decoration: none !important; }
+.ss-wjc:hover, .lb-wjc:hover, .ss-wjc *, .lb-wjc * { text-decoration: none !important; }
+.ss-wjc .ss-team, .lb-wjc .lb-t { grid-column: 1; display: flex; align-items: center; gap: 8px; }
+.ss-wjc .ss-team b, .lb-wjc .lb-t b { flex: 1; }
+.ss-wjc .ss-team em, .lb-wjc .lb-t em { margin-left: auto; padding-left: 14px; min-width: 2ch; text-align: right; line-height: 1; }
+.ss-wjc .ss-st, .lb-wjc .lb-st { grid-column: 1; grid-row: auto; margin-top: 2px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: left; white-space: nowrap; }
+.ss-game:hover, .lb-game:hover { text-decoration: none; }
