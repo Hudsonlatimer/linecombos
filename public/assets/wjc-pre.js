@@ -24,21 +24,23 @@ function patch() {
       if (st && t) st.innerHTML = g.status === "live" ? `<span class="live-dot">${esc(liveLabel(g))}</span>` : esc(t);
       if (g.status === "final") el.querySelector(".pg-foot")?.remove();
       if (g.status === "live" || g.status === "awaiting") {
-        let f = el.querySelector(".pg-foot"); if (!f) { f = document.createElement("span"); f.className = "pg-foot"; el.append(f); }
+        let f = el.querySelector(".pg-foot"); if (!f) { f = document.createElement("span"); f.className = "pg-foot"; (el.querySelector(".gb-mid") ?? el).append(f); }
         if (!g.detail) f.textContent = "No live feed right now: the score posts right after the final horn.";
       }
     }
     const r = g.result ?? g.live;
     if (g.status === "live") { const st = el.querySelector("[data-st]"); if (st) st.innerHTML = `<span class="live-dot">${esc(liveLabel(g))}</span>`; }
     if (g.detail?.sog?.a != null && g.status !== "scheduled") {
-      let f = el.querySelector(".pg-foot"); if (!f) { f = document.createElement("span"); f.className = "pg-foot"; el.append(f); }
+      let f = el.querySelector(".pg-foot"); if (!f) { f = document.createElement("span"); f.className = "pg-foot"; (el.querySelector(".gb-mid") ?? el).append(f); }
       f.textContent = `Shots ${g.detail.sog.a}–${g.detail.sog.b}`;
     }
     for (const side of ["a", "b"]) {
       const em = el.querySelector(`[data-s="${side}"]`), team = em?.closest(".pg-team");
       if (!em) continue;
       em.textContent = r ? r[side] : "";
-      team?.classList.toggle("won", !!r && r[side] > r[side === "a" ? "b" : "a"]);
+      const w = !!r && r[side] > r[side === "a" ? "b" : "a"];
+      team?.classList.toggle("won", w); em.classList.toggle("won", w);
+      if (!team) el.querySelector(`.gb-team:${side === "a" ? "first" : "last"}-child`)?.classList.toggle("won", w);
     }
   }
   for (const box of document.querySelectorAll("[data-goals]")) {

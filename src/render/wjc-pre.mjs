@@ -75,7 +75,8 @@ export const projBlock = (t) => {
 export const lineBlock = (t) => {
   const r = t.reported;
   if (!r) return "";
-  const names = (l) => l.map((n) => `<span class="wchip"><span class="wn">${esc(n)}</span></span>`).join("");
+  const ab = (n) => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : n; };
+  const names = (l) => l.map((n) => `<span class="wchip" title="${attr(n)}"><span class="wn">${esc(ab(n))}</span></span>`).join("");
   return `<div class="card pre-lines"><h3>${t.flag} ${esc(t.name)} ${stage("reported")}</h3>
     <p class="meta">${esc(r.label ?? r.source ?? "")}${r.url ? ` · <a href="${attr(r.url)}" target="_blank" rel="noopener">source</a>` : ""}${r.reportedAt ? ` · ${esc(String(r.reportedAt).slice(0, 10))}` : ""}</p>
     ${(r.lines ?? []).map((l, i) => `<div class="wline"><span class="slot">L${i + 1}</span>${names(l)}</div>`).join("")}
