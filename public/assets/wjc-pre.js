@@ -58,7 +58,7 @@ LC.wjcChips = (kind) => {
   const now = Date.now();
   const show = games.filter((g) => {
     const t = Date.parse(g.utc);
-    return g.status === "live" || g.status === "awaiting" || (g.status === "scheduled" && t - now < 24 * 3600e3) || (g.status === "final" && now - t < 18 * 3600e3);
+    return g.status === "live" || g.status === "awaiting" || (g.status === "scheduled" && t - now < 24 * 3600e3) || (g.status === "final" && (now - t < 6 * 3600e3 || new Date(t).toDateString() === new Date(now).toDateString()));
   }).sort((a, b) => Date.parse(a.utc) - Date.parse(b.utc));
   const flag = (c) => base.teams[c]?.flag ?? "";
   return show.map((g) => {
