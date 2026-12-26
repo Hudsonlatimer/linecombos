@@ -1681,3 +1681,17 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); }
 .ss-wjc .ss-team em, .lb-wjc .lb-t em { margin-left: auto; padding-left: 14px; min-width: 2ch; text-align: right; line-height: 1; }
 .ss-wjc .ss-st, .lb-wjc .lb-st { grid-column: 1; grid-row: auto; margin-top: 2px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: left; white-space: nowrap; }
 .ss-game:hover, .lb-game:hover { text-decoration: none; }
+
+/* WJC game center: live sections */
+.gc-periods th, .gc-periods td { text-align: center; }
+.gc-periods td:first-child, .gc-periods th:first-child { text-align: left; }
+.gc-periods .gc-pgroup th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-top: 0; }
+.gc-periods tbody + thead .gc-pgroup th { padding-top: 14px; }
+.gc-top .gc-livebar { text-align: center; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.gc-livebar[hidden], .empty[hidden] { display: none; }
+.pre-pens li .muted { margin-left: 4px; }
+.pre-pens b { min-width: 3ch; display: inline-block; }
+.gc-stats { margin-top: 14px; }
+.tour-home .pre-head h2 { font-size: 22px; }
+.gc-box h3 { margin: 4px 0 8px; font: 800 18px/1.1 var(--display); text-transform: uppercase; }
+.gc-boxes .gc-box { min-width: 0; }

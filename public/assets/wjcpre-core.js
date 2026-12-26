@@ -2,6 +2,7 @@
 // Parses the results table on icehockeyworldjuniors.com, matches each row to a scheduled game, and works out each game's status.
 export const SOURCE_URL = "https://icehockeyworldjuniors.com/pre-tournament-schedule/";
 export const HC_URL = "https://www.hockeycanada.ca/api/getExhibitionData?modelType=scoresAndSchedule&eventId=7&subseasonId=1144&exhibitionId=1168&lang=en-ca";
+export const TOUR_URL = "https://www.hockeycanada.ca/api/getExhibitionData?modelType=scoresAndSchedule&eventId=7&subseasonId=1144&lang=en-ca";
 export const NAME_TO_CODE = { canada: "CAN", "united states": "USA", usa: "USA", sweden: "SWE", finland: "FIN", czechia: "CZE", "czech republic": "CZE", slovakia: "SVK", switzerland: "SUI", germany: "GER", latvia: "LAT", norway: "NOR" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const GAME_MS = 3 * 3600e3; // a game is "in progress" for three hours after puck drop
@@ -46,7 +47,8 @@ export function merge(games, rows, now = Date.now(), hc = []) {
     const side = (o) => (flip ? { a: o.b, b: o.a } : o);
     let live = null, detail = null;
     if (h) {
-      detail = { id: h.id, players: h.players, sog: side(h.sog), goals: h.goals.map((x) => ({ ...x, team: x.team })), period: h.period, label: h.label, pim: h.pim ? side(h.pim) : null };
+      detail = { id: h.id, players: h.players, sog: side(h.sog), goals: h.goals.map((x) => ({ ...x, team: x.team })), period: h.period, label: h.label, pim: h.pim ? side(h.pim) : null,
+        pens: h.penalties ?? [], periods: h.periods ? side(h.periods) : null, sogP: h.sogP ? side(h.sogP) : null, ppo: h.ppo ? side(h.ppo) : null, home: h.home };
       const sc = side({ a: h.sa, b: h.sb });
       if (h.state === "final" && !result) result = { ...sc, ot: h.ot, source: "hc" };
       else if (h.state === "live") live = { ...sc, label: h.label, period: h.period };
@@ -112,7 +114,15 @@ export function parseHC(json) {
         [home.abbr]: { skaters: (d.homeSkaterStats ?? []).map(sk), goalies: (d.homeGoalieStats ?? []).map(gl), pp: [d.homePowerPlayGoals ?? 0, d.homePowerPlayCount ?? 0] },
         [away.abbr]: { skaters: (d.awaySkaterStats ?? []).map(sk), goalies: (d.awayGoalieStats ?? []).map(gl), pp: [d.awayPowerPlayGoals ?? 0, d.awayPowerPlayCount ?? 0] },
       };
+      const perArr = (v) => { const r = []; if (Array.isArray(v)) for (const x of v) r[(+x.period || 1) - 1] = +x.value || 0; return r; };
+      const penalties = (o.GameSummary ?? []).filter((e) => e.type === "penalty").map((e) => ({
+        team: abbrOf[e.teamId] ?? null, player: e.player, desc: String(e.details ?? "").trim(), period: e.timeInterval, clock: e.clockTimeString,
+      }));
+      const goalsBy = (side) => [1, 2, 3, 4, 5].map((n) => o[`Period${n}${side}`]).map((v) => (v == null ? null : +v)).filter((v, i, arr) => v != null || arr.slice(i).some((x) => x != null));
       out.push({
+        penalties, periods: { a: goalsBy("Away"), b: goalsBy("Home") }, sogP: { a: perArr(d.awayShotsOnGoal), b: perArr(d.homeShotsOnGoal) },
+        ppo: d.awayPowerPlayCount != null ? { a: [d.awayPowerPlayGoals ?? 0, d.awayPowerPlayCount ?? 0], b: [d.homePowerPlayGoals ?? 0, d.homePowerPlayCount ?? 0] } : null,
+        round: ov.round ?? null, gameNo: ov.gameNumber ?? null, home: home.abbr,
         players, id: ov.id, date: String(ov.startDateTime ?? "").slice(0, 10), a: away.abbr, b: home.abbr, sa: away.score ?? 0, sb: home.score ?? 0, state,
         label: ov.gameStatusLabel ?? "", period: d.currentPeriod ?? null, ot: ov.shootout ? "SO" : ov.overtime ? "OT" : null,
         sog: { a: tot(d.awayShotsOnGoal), b: tot(d.homeShotsOnGoal) }, pim: d.awayPimTotal != null ? { a: tot(d.awayPimTotal), b: tot(d.homePimTotal) } : null, goals,
@@ -131,4 +141,51 @@ const e = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<":
 export function goalsHtml(goals) {
   if (!goals?.length) return "";
   return `<ul class="pre-goals">${goals.map((x) => `<li><span class="pg-gt">${PER(x.period)} ${e(x.clock)}</span><b>${e(x.team)}</b> ${e(x.player)}${x.strength ? ` <i>${e(String(x.strength).toUpperCase())}</i>` : ""}${x.assists ? ` <span class="muted">(${e(x.assists)})</span>` : ""}</li>`).join("")}</ul>`;
+}
+
+const PERS = ["1st", "2nd", "3rd", "OT", "SO"];
+/** Penalties, newest last: "2nd 14:35 CAN Name: Hooking - Minor (2:00)". */
+export function penaltiesHtml(pens) {
+  if (!pens?.length) return "";
+  return `<ul class="pre-goals pre-pens">${pens.map((x) => `<li><span class="pg-gt">${PER(x.period)} ${e(x.clock)}</span><b>${e(x.team)}</b> ${e(x.player)} <span class="muted">${e(x.desc)}</span></li>`).join("")}</ul>`;
+}
+/** Goals and shots by period (OT/SO columns only when played), two rows per block. d: { periods, sogP } as { a: [..], b: [..] }. */
+export function periodsHtml(d, a, b) {
+  if (!d || (!d.periods?.a?.length && !d.sogP?.a?.length)) return "";
+  const arrs = [d.periods?.a, d.periods?.b, d.sogP?.a, d.sogP?.b];
+  let n = 3; for (const arr of arrs) (arr ?? []).forEach((v, i) => { if (i >= 3 && v) n = Math.max(n, i + 1); });
+  const cols = Array.from({ length: n }, (_, i) => PERS[i] ?? `P${i + 1}`);
+  const sum = (arr) => (arr ?? []).slice(0, n).reduce((x, y) => x + (y || 0), 0);
+  const cell = (arr, i) => (arr?.[i] == null ? "–" : arr[i]);
+  const row = (t, arr) => `<tr><td><b>${e(t)}</b></td>${cols.map((_, i) => `<td class="n">${cell(arr, i)}</td>`).join("")}<td class="n"><b>${arr?.length ? sum(arr) : "–"}</b></td></tr>`;
+  const head = (label) => `<tr class="gc-pgroup"><th>${label}</th>${cols.map((c) => `<th class="n">${c}</th>`).join("")}<th class="n">T</th></tr>`;
+  return `<div class="table-wrap"><table class="tbl compact gc-periods"><thead>${head("Goals")}</thead><tbody>${row(a, d.periods?.a)}${row(b, d.periods?.b)}</tbody>${d.sogP?.a?.length ? `<thead>${head("Shots")}</thead><tbody>${row(a, d.sogP.a)}${row(b, d.sogP.b)}</tbody>` : ""}</table></div>`;
+}
+const sv3 = (v) => (v != null ? Number(v).toFixed(3).replace(/^0/, "") : "–");
+/** One team's box score: skaters (points first) and goalies. */
+export function teamBoxHtml(label, p) {
+  if (!p?.skaters?.length && !p?.goalies?.length) return "";
+  const sk = (p.skaters ?? []).slice().sort((x, y) => y.pts - x.pts || y.g - x.g || y.sog - x.sog || (x.no ?? 0) - (y.no ?? 0));
+  const sTbl = sk.length ? `<div class="table-wrap"><table class="tbl compact"><thead><tr><th>#</th><th>Skater</th><th>Pos</th><th class="n">G</th><th class="n">A</th><th class="n">P</th><th class="n">SOG</th><th class="n">PIM</th></tr></thead><tbody>${sk.map((x) => `<tr${x.pts ? ' class="hot"' : ""}><td>${e(x.no)}</td><td>${e(x.name)}</td><td>${e(x.pos)}</td><td class="n">${x.g}</td><td class="n">${x.a}</td><td class="n">${x.pts}</td><td class="n">${x.sog}</td><td class="n">${x.pim}</td></tr>`).join("")}</tbody></table></div>` : "";
+  const gl = (p.goalies ?? []).filter((x) => x.sa || x.toi || x.start);
+  const gTbl = gl.length ? `<div class="table-wrap"><table class="tbl compact"><thead><tr><th>#</th><th>Goalie</th><th class="n">SA</th><th class="n">SV</th><th class="n">GA</th><th class="n">SV%</th><th class="n">TOI</th></tr></thead><tbody>${gl.map((x) => `<tr><td>${e(x.no)}</td><td>${e(x.name)}</td><td class="n">${x.sa}</td><td class="n">${x.sv}</td><td class="n">${x.ga}</td><td class="n">${sv3(x.svp)}</td><td class="n">${e(x.toi)}</td></tr>`).join("")}</tbody></table></div>` : "";
+  return `<div class="gc-box"><h3>${label}</h3>${sTbl}${gTbl}</div>`;
+}
+
+/** Finished games in the feed → results for the simulation: group games by number (in our a/b order), everything else as playoff results by team pair. */
+export function hcResults(cfg, hc) {
+  const results = {}, playoffResults = {}, used = new Set();
+  for (const s of cfg.schedule) {
+    if (!s.a || !s.b || !/^Group/.test(s.round)) continue;
+    const h = hc.find((x) => x.date === ymd(s.utc) && ((x.a === s.a && x.b === s.b) || (x.a === s.b && x.b === s.a)));
+    if (!h) continue;
+    used.add(h.id);
+    if (h.state !== "final") continue;
+    results[s.n] = h.a === s.a ? { a: h.sa, b: h.sb, ot: h.ot } : { a: h.sb, b: h.sa, ot: h.ot };
+  }
+  for (const h of hc) if (!used.has(h.id) && h.state === "final") {
+    const w = h.sa > h.sb ? h.a : h.b;
+    playoffResults[[h.a, h.b].sort().join("|")] = { winner: w, goals: { [h.a]: h.sa, [h.b]: h.sb }, ot: h.ot, date: h.date };
+  }
+  return { results, playoffResults };
 }

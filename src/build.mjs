@@ -114,6 +114,8 @@ for (const g of wjc.pre.games) {
   const ra = wjc.forecast.ratings[g.a]?.rating, rb = wjc.forecast.ratings[g.b]?.rating;
   if (ra != null && rb != null) g.p = +gameProb(ra, rb, { T: wjc.forecast.T }).win.toFixed(3);
 }
+// Group games: the feed's live state and detail, plus the win chance from the forecast.
+for (const g of wjc.pre.tour) { const f = wjc.forecast.games[g.n]; if (f) { g.p = f.pa; g.la = f.la; g.lb = f.lb; g.top = f.top; g.ot = f.ot; } }
 log(`World Juniors forecast: ${Object.values(wjc.forecast.odds).sort((a, b) => b.gold - a.gold).slice(0, 3).map((o) => `${o.code} ${(o.gold * 100).toFixed(0)}%`).join(", ")} lead for gold`);
 
 // People: NHL roster players (each gets a page).
@@ -344,7 +346,7 @@ await put("/wjc/", wjcHub(ctx));
 await put("/wjc/bracket/", bracketPage(ctx));
 await put("/wjc/pre/", prePage(ctx));
 for (const g of allGames(ctx)) await put(g.url, gamePage(ctx, g));
-await write("data/wjc-pre.json", JSON.stringify({ built: wjc.pre.built, games: wjc.pre.games, teams: Object.fromEntries(wjc.cfg.teams.map((t) => [t.code, { name: t.name, flag: t.flag }])), scrape: wjc.pre.scrape, hc: wjc.pre.hc }));
+await write("data/wjc-pre.json", JSON.stringify({ built: wjc.pre.built, games: [...wjc.pre.games, ...wjc.pre.tour].map((g) => (g.detail ? { ...g, detail: { ...g.detail, players: undefined, pens: undefined } } : g)), tourFeed: wjc.pre.tourFeed, teams: Object.fromEntries(wjc.cfg.teams.map((t) => [t.code, { name: t.name, flag: t.flag }])), scrape: wjc.pre.scrape, hc: wjc.pre.hc }));
 await write("data/wjc-live.json", JSON.stringify({ built: wjc.forecast.built, wikiApi: WIKI_URL, wikiPage: wjc.forecast.resultsSource?.url ?? "https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships", T: wjc.forecast.T,
   cfg: { teams: wjc.cfg.teams.map((t) => ({ code: t.code, name: t.name, group: t.group, flag: t.flag, seed: t.seed })), schedule: wjc.cfg.schedule },
   ratings: Object.fromEntries(Object.entries(wjc.forecast.ratings).map(([c, r]) => [c, { rating: r.rating, prior: r.prior, roster: r.roster }])), results: wjc.forecast.results, playoffResults: wjc.forecast.playoffResults }));

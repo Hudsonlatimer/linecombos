@@ -8,7 +8,7 @@ const WEEKDAY = (utc) => new Date(Date.parse(utc) - 7 * 3600e3).toLocaleDateStri
 
 const stText = (g) => {
   if (g.status === "final") return `Final${g.result.ot ? ` ${g.result.ot}` : ""}`;
-  if (g.status === "live") return `<span class="live-dot">${esc(g.live?.label && !/^\d/.test(g.live.label) ? g.live.label : "In progress")}</span>`;
+  if (g.status === "live") return `<span class="live-dot">${esc(g.live?.label && !/\d{1,2}:\d{2}\s*[ap]m/i.test(g.live.label) ? g.live.label : "In progress")}</span>`;
   if (g.status === "awaiting") return "Score pending";
   return localTime(g.utc, "datetime");
 };
@@ -19,9 +19,10 @@ const shots = (g) => (g.detail?.sog?.a != null && g.status !== "scheduled" ? `Sh
 export function gameCard(cfg, g, { focus = null, big = false, hooks = true, href = null } = {}) {
   const T = Object.fromEntries(cfg.teams.map((t) => [t.code, t]));
   const r = g.result ?? g.live;
+  const key = g.key ?? `pre-${g.n}`, tour = !String(key).startsWith("pre-");
   const team = (c, side) => `<span class="pg-team${r && (side === "a" ? r.a > r.b : r.b > r.a) ? " won" : ""}${c === focus ? " me" : ""}"><span class="pg-flag">${T[c].flag}</span><b>${esc(big ? T[c].name : c)}</b><em data-s="${side}">${r ? (side === "a" ? r.a : r.b) : ""}</em></span>`;
-  const p = g.p != null && g.status !== "final" ? `<span class="pg-p" title="Our rating model's win chance if both teams dress their best players. Exhibition lineups rotate, so treat it loosely.">${g.p >= 0.5 ? `${esc(g.a)} ${Math.round(g.p * 100)}%` : `${esc(g.b)} ${Math.round((1 - g.p) * 100)}%`}</span>` : "";
-  return `<a class="pg${big ? " pg-lg" : ""}${g.headline ? " pg-hot" : ""}" ${hooks ? `id="g${g.n}"` : ""} href="${href ?? `/wjc/game/pre-${g.n}/`}" ${hooks ? `data-pre-n="${g.n}" data-a="${attr(g.a)}" data-b="${attr(g.b)}" data-utc="${attr(g.utc)}"` : ""} data-status="${g.status}">
+  const p = g.p != null && g.status !== "final" ? `<span class="pg-p" title="Our rating model's win chance.${tour ? "" : " It assumes both teams dress their best players; exhibition lineups rotate, so treat it loosely."}">${g.p >= 0.5 ? `${esc(g.a)} ${Math.round(g.p * 100)}%` : `${esc(g.b)} ${Math.round((1 - g.p) * 100)}%`}</span>` : "";
+  return `<a class="pg${big ? " pg-lg" : ""}${g.headline ? " pg-hot" : ""}" ${hooks ? `id="${tour ? "gt" : "g"}${g.n}"` : ""} href="${href ?? `/wjc/game/${key}/`}" ${hooks ? `data-pre-n="${key}" data-a="${attr(g.a)}" data-b="${attr(g.b)}" data-utc="${attr(g.utc)}"` : ""} data-status="${g.status}">
     <span class="pg-top"><span class="pg-kind">${esc(g.kind ?? "Exhibition")}</span><span class="pg-st" data-st>${stText(g)}</span><span class="pg-where">${esc(g.city)}</span></span>
     ${team(g.a, "a")}${team(g.b, "b")}${p || shots(g) ? `<span class="pg-foot">${shots(g) || p}</span>` : ""}</a>`;
 }
@@ -37,9 +38,29 @@ export function featured(games, max = 4) {
 
 const preOn = (pre, now) => pre?.games?.length && now < Date.parse(pre.games.at(-1).utc) + 6 * 3600e3;
 
+const TOUR_END = Date.parse("2027-01-06T06:00:00Z");
+const tourOn = (pre, now) => pre?.tour?.length && now > Date.parse(pre.tour[0].utc) - 12 * 3600e3 && now < TOUR_END;
+
+/** The home-page card while the tournament is on: what is live, what is next, what just finished. */
+function tourCard(ctx) {
+  const { pre, cfg } = ctx.wjc;
+  const now = Date.parse(ctx.site.builtAt);
+  const live = pre.tour.filter((g) => g.status === "live" || g.status === "awaiting").length;
+  const done = pre.tour.filter((g) => g.status === "final").length;
+  const today = new Date(now - 7 * 3600e3).toISOString().slice(0, 10);
+  const todays = pre.tour.filter((g) => new Date(Date.parse(g.utc) - 7 * 3600e3).toISOString().slice(0, 10) === today);
+  const show = todays.length ? [...todays, ...featured(pre.tour.filter((g) => !todays.includes(g)), Math.max(0, 6 - todays.length))].slice(0, 8) : featured(pre.tour, 6);
+  return `<section class="card pre-home tour-home" data-pre-wrap>
+    <div class="pre-head"><div><p class="eyebrow">2027 World Juniors · Edmonton &amp; Red Deer</p><h2>${live ? "Live now" : todays.length ? "Today's games" : "Next games"} <span class="pre-livebadge" data-pre-live ${live ? "" : "hidden"}>LIVE</span></h2></div><a class="more" href="/wjc/">Groups, lineups &amp; bracket →</a></div>
+    <div class="wpre-grid">${show.map((g) => gameCard(cfg, g)).join("")}</div>
+    <p class="pre-foot muted small">${done} of ${pre.tour.length} group games played. Scores, goals and penalties update on their own; tap a game for lines and the live box score. <a href="/wjc/bracket/">Bracket &amp; odds →</a></p>
+  </section>`;
+}
+
 /** The home-page card while the exhibition games are on. */
 export function homePreCard(ctx) {
   const { pre, cfg } = ctx.wjc;
+  if (tourOn(pre, Date.parse(ctx.site.builtAt))) return tourCard(ctx);
   if (!preOn(pre, Date.parse(ctx.site.builtAt))) return "";
   const show = featured(pre.games, 4);
   const done = pre.games.filter((g) => g.status === "final").length;
@@ -54,10 +75,13 @@ export function homePreCard(ctx) {
 /** Sidebar box on a team page: that team's exhibition games. */
 export function teamPreCard(ctx, t) {
   const { pre, cfg } = ctx.wjc;
+  const grp = (pre?.tour ?? []).filter((g) => g.a === t.code || g.b === t.code);
   const mine = (pre?.games ?? []).filter((g) => g.a === t.code || g.b === t.code);
-  if (!mine.length) return "";
+  if (!mine.length && !grp.length) return "";
   const rec = pre.records[t.code];
-  return `<section class="card pre-team" data-pre-wrap><h2>Exhibition games ${rec ? `<span class="muted small">${rec.w}-${rec.l}${rec.otl ? `-${rec.otl}` : ""}</span>` : ""}</h2>
+  const groupBox = grp.length ? `<section class="card pre-team" data-pre-wrap><h2>Group games</h2><div class="pre-stack">${grp.map((g) => gameCard(cfg, g, { focus: t.code })).join("")}</div></section>` : "";
+  if (!mine.length) return groupBox;
+  return groupBox + `<section class="card pre-team" data-pre-wrap><h2>Exhibition games ${rec ? `<span class="muted small">${rec.w}-${rec.l}${rec.otl ? `-${rec.otl}` : ""}</span>` : ""}</h2>
     <div class="pre-stack">${mine.map((g) => gameCard(cfg, g, { focus: t.code })).join("")}</div>
     <p class="muted small"><a href="/wjc/pre/">All exhibition games →</a></p></section>`;
 }

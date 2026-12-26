@@ -2,7 +2,10 @@
 // the build uses, and re-draws the odds, bracket and game win chances. You can also enter scores and nudge team ratings
 // to see how the tournament changes; your edits stay on this device.
 // The simulation module is cached by browsers for an hour; ride on this script's own ?v= so a new build always gets the matching one.
-const S = await import("/assets/wjcsim.js" + (import.meta.url.match(/\?.*$/)?.[0] ?? ""));
+const VER = import.meta.url.match(/\?.*$/)?.[0] ?? "";
+const S = await import("/assets/wjcsim.js" + VER);
+const P = await import("/assets/wjcpre-core.js" + VER);
+const HC_LIVE = "https://raw.githubusercontent.com/Hudsonlatimer/linecombos/live-data/wjc-tour.json";
 
 const $ = (id) => document.getElementById(id);
 const odds$ = $("wjc-odds"), games$ = $("wjc-games"), bracket$ = $("wjc-bracket"), tiles$ = $("wjc-tiles"), ctl$ = $("wjc-ctl");
@@ -18,7 +21,7 @@ async function start() {
   const T = Object.fromEntries(D.cfg.teams.map((t) => [t.code, t]));
   const codes = new Set(D.cfg.teams.map((t) => t.code));
   const groupGames = D.cfg.schedule.filter((g) => /^Group/.test(g.round));
-  let user = load(), feed = { results: {}, playoffResults: {}, games: 0, at: null, ok: null }, timer = null;
+  let feedHc = 0, user = load(), feed = { results: {}, playoffResults: {}, games: 0, at: null, ok: null }, timer = null;
 
   const tl = (c, link = true) => (c ? `${link ? `<a href="/wjc/${c.toLowerCase()}/">` : ""}<span class="flag">${T[c].flag}</span> ${esc(T[c].name)}${link ? "</a>" : ""}` : `<span class="muted">TBD</span>`);
   const bar = (pa, a, b) => `<span class="wb" role="img" aria-label="${esc(`${T[a].name} ${pc(pa)}, ${T[b].name} ${pc(1 - pa)}`)}"><b class="wb-p">${pc(pa)}</b><span class="wb-t"><i style="width:${(pa * 100).toFixed(1)}%;background:var(--wjc-a,#3b82f6)"></i><i style="width:${((1 - pa) * 100).toFixed(1)}%;background:var(--wjc-b,#ef4444)"></i></span><b class="wb-p">${pc(1 - pa)}</b></span>`;
@@ -82,7 +85,7 @@ async function start() {
     const el = $("wl-status"); if (!el) return;
     const edits = Object.keys(user.scores).length + Object.values(user.adj).filter(Boolean).length;
     const n = Object.keys({ ...D.results, ...feed.results }).length;
-    el.innerHTML = `${feed.ok === false ? "Couldn't reach Wikipedia, using the last build's results" : feed.at ? `Results from <a href="${esc(D.wikiPage)}" target="_blank" rel="noopener">Wikipedia</a> checked ${feed.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Checking for results…"} · ${n} of ${groupGames.length} group games played${edits ? ` · <b>${edits} of your changes applied</b>` : ""}`;
+    el.innerHTML = `${feed.ok === false ? "Couldn't reach Wikipedia, using the last build's results" : feed.at ? `Results from ${feedHc ? '<a href="https://www.hockeycanada.ca/en-ca/team-canada/men/junior/2026-27/world-championship/stats/schedule" target="_blank" rel="noopener">Hockey Canada</a> and ' : ""}<a href="${esc(D.wikiPage)}" target="_blank" rel="noopener">Wikipedia</a> checked ${feed.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Checking for results…"} · ${n} of ${groupGames.length} group games played${edits ? ` · <b>${edits} of your changes applied</b>` : ""}`;
   }
   function buildControls() {
     if (!ctl$) return;
@@ -116,6 +119,13 @@ async function start() {
       const j = await fetch(`${D.wikiApi}&origin=*`, { cache: "no-store" }).then((r) => r.json());
       const parsed = S.parseWiki(j?.parse?.wikitext ?? "", codes);
       const m = S.matchResults(parsed, D.cfg.schedule);
+      // Hockey Canada's feed (republished every 30 s) posts a final within a couple of minutes; Wikipedia can lag by much longer, so it wins.
+      let hcN = 0;
+      try {
+        const r = await fetch(`${HC_LIVE}?t=${Math.floor(Date.now() / 30000)}`, { cache: "no-store" });
+        if (r.ok) { const hc = P.parseHC(await r.json()), x = P.hcResults(D.cfg, hc); Object.assign(m.results, x.results); Object.assign(m.playoffResults, x.playoffResults); hcN = hc.length; }
+      } catch {}
+      feedHc = hcN;
       const changed = JSON.stringify(m) !== JSON.stringify({ results: feed.results, playoffResults: feed.playoffResults });
       feed = { results: m.results, playoffResults: m.playoffResults, games: parsed.length, at: new Date(), ok: true };
       if (changed || force) { if (!ctl$.querySelector("details[open]")) buildControls(); recompute(); } else status();
@@ -127,7 +137,7 @@ async function start() {
   const first = Object.keys(D.results).length || Object.keys(user.scores).length || Object.values(user.adj).some(Boolean);
   if (first) recompute(); else status();
   poll();
-  setInterval(() => { if (!document.hidden) poll(); }, 60000);
+  setInterval(() => { if (!document.hidden) poll(); }, 30000);
 }
 
 if (odds$ || games$ || bracket$) start();

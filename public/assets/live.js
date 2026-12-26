@@ -232,7 +232,7 @@
   new MutationObserver(() => { addStars(); syncStars(); }).observe(document.body, { childList: true, subtree: true });
   poll();
   // World Juniors exhibition games (Dec 17-23): their scores join the strip and update on their own.
-  if (Date.now() < Date.parse("2026-12-24T14:00:00Z")) import("/assets/wjc-pre.js").catch(() => {});
+  if (Date.now() < Date.parse("2027-01-06T06:00:00Z")) import("/assets/wjc-pre.js").catch(() => {});
   // Faster while a game is on, slower when nothing is live.
   (function loop() { setTimeout(() => { if (!document.hidden) poll(); loop(); }, games.some((g) => LIVE.has(g.gameState)) ? 10000 : 25000); })();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });

@@ -73,3 +73,42 @@ test("a game Hockey Canada marks as anything but scheduled/completed is live", (
   const g = merge([{ n: 1, utc: "2026-12-18T02:00:00Z", a: "GER", b: "SUI" }], [], Date.parse("2026-12-18T03:00:00Z"), parseHC(live))[0];
   assert.equal(g.status, "live"); assert.equal(g.live.label, "2nd 12:00"); assert.equal(g.result, null);
 });
+
+import { parseHC as _parseHC, hcResults, periodsHtml, penaltiesHtml, teamBoxHtml } from "../public/assets/wjcpre-core.js";
+const feedGame = (id, home, away, hs, as, status, extra = {}) => ({
+  GameOverview: { id, status, gameStatusLabel: status === "completed" ? "Final" : "2nd Period", startDateTime: extra.start ?? "2026-12-26T19:30:00-06:00", home: { id: home.id, abbr: home.abbr, score: hs }, away: { id: away.id, abbr: away.abbr, score: as }, overtime: !!extra.ot, shootout: false },
+  GameSummary: [
+    { type: "goal", player: "Sam Scorer", details: "Assists: A One, B Two", timeInterval: 1, clockTimeString: "05:00", teamId: home.id, strength: "", awayTeamScore: 0, homeTeamScore: 1 },
+    { type: "penalty", player: "Pat Penalty", details: "Hooking - Minor (2:00)", timeInterval: 2, clockTimeString: "10:30", teamId: away.id },
+  ],
+  GameDetail: { currentPeriod: 2, homeShotsOnGoal: [{ period: "1", value: 12 }, { period: "2", value: 9 }], awayShotsOnGoal: [{ period: "1", value: 7 }, { period: "2", value: 5 }], homePowerPlayGoals: 1, homePowerPlayCount: 2, awayPowerPlayGoals: 0, awayPowerPlayCount: 1, homePimTotal: 0, awayPimTotal: 2, homeSkaterStats: [{ name: "Sam Scorer", jerseyNumber: 9, position: "F", goals: 1, assists: 0, points: 1, shots: 3, pim: 0 }], awaySkaterStats: [], homeGoalieStats: [{ name: "Gil Goalie", jerseyNumber: 30, saves: 5, goalsAgainst: 0, sog: 5, savePercentage: 1, minutesPlayedString: "40:00", start: true }], awayGoalieStats: [] },
+  Period1Home: 1, Period2Home: 0, Period3Home: null, Period1Away: 0, Period2Away: 0, Period3Away: null,
+});
+const USA = { id: 109, abbr: "USA" }, GER = { id: 325, abbr: "GER" };
+
+test("tournament feed: penalties, period scores, shots by period and box score are parsed", () => {
+  const [g] = _parseHC({ dateGames: [{ games: [feedGame(5806, GER, USA, 1, 0, "inprogress")] }] });
+  assert.equal(g.state, "live");
+  assert.deepEqual(g.penalties.map((p) => [p.team, p.player, p.period, p.clock]), [["USA", "Pat Penalty", 2, "10:30"]]);
+  assert.deepEqual(g.periods, { a: [0, 0], b: [1, 0] }); // a = away (USA), b = home (GER); the unplayed 3rd period is dropped
+  assert.deepEqual(g.sogP, { a: [7, 5], b: [12, 9] });
+  assert.deepEqual(g.ppo, { a: [0, 1], b: [1, 2] });
+  assert.equal(g.players.GER.skaters[0].name, "Sam Scorer");
+});
+
+test("hcResults: group finals become results in schedule order, other finals become playoff results", () => {
+  const cfg = { schedule: [{ n: 4, utc: "2026-12-27T02:30:00Z", a: "USA", b: "GER", round: "Group A" }] };
+  const hc = _parseHC({ dateGames: [{ games: [feedGame(5806, GER, USA, 1, 3, "completed"), feedGame(5900, { id: 168, abbr: "FIN" }, { id: 169, abbr: "SWE" }, 2, 1, "completed", { ot: true, start: "2027-01-02T12:00:00-06:00" })] }] });
+  const r = hcResults(cfg, hc);
+  assert.deepEqual(r.results[4], { a: 3, b: 1, ot: null }); // USA 3, GER 1 even though GER is the feed's home team
+  assert.equal(r.playoffResults["FIN|SWE"].winner, "FIN");
+  assert.equal(r.playoffResults["FIN|SWE"].ot, "OT");
+});
+
+test("period table, penalty list and box score render", () => {
+  const html = periodsHtml({ periods: { a: [0, 2, 1], b: [1, 0, 0] }, sogP: { a: [7, 5, 8], b: [12, 9, 3] } }, "USA", "GER");
+  assert.match(html, /Goals/); assert.match(html, /Shots/); assert.doesNotMatch(html, />OT</);
+  assert.match(periodsHtml({ periods: { a: [0, 0, 0, 1], b: [0, 0, 0, 0] } }, "USA", "GER"), />OT</);
+  assert.match(penaltiesHtml([{ team: "USA", player: "Pat", desc: "Hooking - Minor (2:00)", period: 2, clock: "10:30" }]), /2nd 10:30/);
+  assert.match(teamBoxHtml("Germany", { skaters: [{ name: "Sam", no: 9, pos: "F", g: 1, a: 0, pts: 1, sog: 3, pim: 0 }], goalies: [{ name: "Gil", no: 30, sa: 5, sv: 5, ga: 0, svp: 1, toi: "60:00" }] }), /Sam/);
+});

@@ -5,6 +5,8 @@ import path from "node:path";
 import { CONFIG } from "./paths.mjs";
 import { get } from "./http.mjs";
 import { gameProb, rates, simulate, parseWiki, matchResults } from "../../public/assets/wjcsim.js";
+import { loadTourFeed } from "./wjcpre.mjs";
+import { hcResults } from "../../public/assets/wjcpre-core.js";
 import { cleanHistory, fit, C_GAP } from "./wjcmodel.mjs";
 
 export { gameProb, rates };
@@ -83,9 +85,15 @@ export async function loadResults(cfg) {
     source = { name: "Wikipedia", url: `https://en.wikipedia.org/wiki/${WIKI_PAGE}`, games: parsed.length };
   } catch {}
   const m = matchResults(parsed, cfg.schedule);
+  // Hockey Canada's feed posts a result within a couple of minutes of the horn; Wikipedia can take much longer, so the feed wins.
+  let hcSource = null;
+  try {
+    const hc = await loadTourFeed();
+    if (hc.length) { const r = hcResults(cfg, hc); Object.assign(m.results, r.results); Object.assign(m.playoffResults, r.playoffResults); hcSource = { name: "Hockey Canada", url: "https://www.hockeycanada.ca/en-ca/team-canada/men/junior/2026-27/world-championship/stats/schedule", games: Object.keys(r.results).length + Object.keys(r.playoffResults).length }; }
+  } catch {}
   const manual = (await readJson(path.join(CONFIG, "wjc", "results.json"), { results: {} })).results ?? {};
   for (const [n, r] of Object.entries(manual)) m.results[n] = r;
-  return { ...m, source };
+  return { ...m, source: hcSource ?? source };
 }
 
 /** Full forecast: per-game probabilities, tournament odds, mock bracket. */
