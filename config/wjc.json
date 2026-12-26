@@ -8,16 +8,16 @@
   "bornOnOrAfter": "2007-01-01",
   "season": 20262027,
   "teams": [
-    { "code": "CAN", "name": "Canada", "iso": "CAN", "group": "B", "flag": "🇨🇦" },
-    { "code": "USA", "name": "United States", "iso": "USA", "group": "A", "flag": "🇺🇸" },
-    { "code": "SWE", "name": "Sweden", "iso": "SWE", "group": "A", "flag": "🇸🇪" },
-    { "code": "FIN", "name": "Finland", "iso": "FIN", "group": "A", "flag": "🇫🇮" },
-    { "code": "CZE", "name": "Czechia", "iso": "CZE", "group": "B", "flag": "🇨🇿" },
-    { "code": "SVK", "name": "Slovakia", "iso": "SVK", "group": "A", "flag": "🇸🇰" },
-    { "code": "SUI", "name": "Switzerland", "iso": "CHE", "group": "B", "flag": "🇨🇭" },
-    { "code": "GER", "name": "Germany", "iso": "DEU", "group": "A", "flag": "🇩🇪" },
-    { "code": "LAT", "name": "Latvia", "iso": "LVA", "group": "B", "flag": "🇱🇻" },
-    { "code": "NOR", "name": "Norway", "iso": "NOR", "group": "B", "flag": "🇳🇴" }
+    { "code": "CAN", "name": "Canada", "iso": "CAN", "group": "B", "seed": 3, "flag": "🇨🇦" },
+    { "code": "USA", "name": "United States", "iso": "USA", "group": "A", "seed": 5, "flag": "🇺🇸" },
+    { "code": "SWE", "name": "Sweden", "iso": "SWE", "group": "A", "seed": 1, "flag": "🇸🇪" },
+    { "code": "FIN", "name": "Finland", "iso": "FIN", "group": "A", "seed": 4, "flag": "🇫🇮" },
+    { "code": "CZE", "name": "Czechia", "iso": "CZE", "group": "B", "seed": 2, "flag": "🇨🇿" },
+    { "code": "SVK", "name": "Slovakia", "iso": "SVK", "group": "A", "seed": 8, "flag": "🇸🇰" },
+    { "code": "SUI", "name": "Switzerland", "iso": "CHE", "group": "B", "seed": 6, "flag": "🇨🇭" },
+    { "code": "GER", "name": "Germany", "iso": "DEU", "group": "A", "seed": 9, "flag": "🇩🇪" },
+    { "code": "LAT", "name": "Latvia", "iso": "LVA", "group": "B", "seed": 7, "flag": "🇱🇻" },
+    { "code": "NOR", "name": "Norway", "iso": "NOR", "group": "B", "seed": 11, "flag": "🇳🇴" }
   ],
   "venues": { "Edmonton": "Rogers Place, Edmonton", "Red Deer": "Marchant Crane Centrium, Red Deer" },
   "schedule": [

@@ -75,3 +75,22 @@ test("reseed ties on placement fall back to points, goal difference, goals, then
   assert.ok(reseedCmp({ ...base, seed: 2 }, base) < 0);
   assert.ok(reseedCmp({ ...base, place: 2, pts: 99 }, base) > 0);
 });
+
+test("group ties use head-to-head first, not overall goal difference", async () => {
+  const { rankGroup } = await import("../public/assets/wjcsim.js");
+  // A and B finish level on 6 points; B has the far better overall goal difference but lost the game between them.
+  const G = (a, b, ga, gb) => ({ a, b, ga, gb, pa: ga > gb ? 3 : 0, pb: gb > ga ? 3 : 0 });
+  const games = [G("A", "B", 2, 1), G("A", "C", 0, 1), G("A", "D", 1, 0), G("B", "C", 9, 0), G("B", "D", 9, 0), G("C", "D", 0, 1)];
+  // A: W(B), L(C), W(D) = 6 pts, GD +1. B: L(A), W(C), W(D) = 6 pts, GD +17. C: 3 pts. D: 3 pts.
+  const order = rankGroup(["A", "B", "C", "D"], games, () => 0);
+  assert.deepEqual(order.slice(0, 2), ["A", "B"]);
+});
+
+test("a three-way tie is resolved by the mini table, then by seeding", async () => {
+  const { rankGroup } = await import("../public/assets/wjcsim.js");
+  const G = (a, b, ga, gb) => ({ a, b, ga, gb, pa: ga > gb ? 3 : 0, pb: gb > ga ? 3 : 0 });
+  // A beat B, B beat C, C beat A, all 1-0: perfectly level in the mini table, so seeding decides (C is seed 1).
+  const games = [G("A", "B", 1, 0), G("B", "C", 1, 0), G("C", "A", 1, 0)];
+  const seeds = { A: 3, B: 2, C: 1 };
+  assert.deepEqual(rankGroup(["A", "B", "C"], games, (c) => seeds[c]), ["C", "B", "A"]);
+});
