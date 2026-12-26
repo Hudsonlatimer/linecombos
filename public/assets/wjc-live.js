@@ -1,7 +1,8 @@
 // Live World Juniors forecast. Pulls finished games from Wikipedia's tournament page every minute, runs the same simulation
 // the build uses, and re-draws the odds, bracket and game win chances. You can also enter scores and nudge team ratings
 // to see how the tournament changes; your edits stay on this device.
-const S = await import("/assets/wjcsim.js");
+// The simulation module is cached by browsers for an hour; ride on this script's own ?v= so a new build always gets the matching one.
+const S = await import("/assets/wjcsim.js" + (import.meta.url.match(/\?.*$/)?.[0] ?? ""));
 
 const $ = (id) => document.getElementById(id);
 const odds$ = $("wjc-odds"), games$ = $("wjc-games"), bracket$ = $("wjc-bracket"), tiles$ = $("wjc-tiles"), ctl$ = $("wjc-ctl");
