@@ -346,7 +346,7 @@ await put("/wjc/pre/", prePage(ctx));
 for (const g of allGames(ctx)) await put(g.url, gamePage(ctx, g));
 await write("data/wjc-pre.json", JSON.stringify({ built: wjc.pre.built, games: wjc.pre.games, teams: Object.fromEntries(wjc.cfg.teams.map((t) => [t.code, { name: t.name, flag: t.flag }])), scrape: wjc.pre.scrape, hc: wjc.pre.hc }));
 await write("data/wjc-live.json", JSON.stringify({ built: wjc.forecast.built, wikiApi: WIKI_URL, wikiPage: wjc.forecast.resultsSource?.url ?? "https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships", T: wjc.forecast.T,
-  cfg: { teams: wjc.cfg.teams.map((t) => ({ code: t.code, name: t.name, group: t.group, flag: t.flag })), schedule: wjc.cfg.schedule },
+  cfg: { teams: wjc.cfg.teams.map((t) => ({ code: t.code, name: t.name, group: t.group, flag: t.flag, seed: t.seed })), schedule: wjc.cfg.schedule },
   ratings: Object.fromEntries(Object.entries(wjc.forecast.ratings).map(([c, r]) => [c, { rating: r.rating, prior: r.prior, roster: r.roster }])), results: wjc.forecast.results, playoffResults: wjc.forecast.playoffResults }));
 await write("data/wjc-forecast.json", JSON.stringify({ built: wjc.forecast.built, sims: wjc.forecast.sims, odds: wjc.forecast.odds, games: wjc.forecast.games, bracket: wjc.forecast.bracket }));
 for (const t of Object.values(wjc.teams)) await put(`/wjc/${t.code.toLowerCase()}/`, wjcTeam(ctx, t));
