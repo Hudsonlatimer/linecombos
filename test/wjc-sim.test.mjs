@@ -56,3 +56,22 @@ test("Wikipedia score boxes parse, including overtime and shootouts", () => {
   const m = matchResults(p, sch);
   assert.deepEqual(m.results[6], { a: 2, b: 3, ot: null }); // the schedule lists SVK first
 });
+
+test("semifinals are reseeded: best-ranked quarterfinal winner plays the lowest, the middle two meet", async () => {
+  const { reseed } = await import("../public/assets/wjcsim.js");
+  const info = { AAA: { place: 1, pts: 12, gd: 8, gf: 15, seed: 3 }, BBB: { place: 2, pts: 9, gd: 2, gf: 9, seed: 2 }, CCC: { place: 1, pts: 10, gd: 5, gf: 11, seed: 1 }, DDD: { place: 3, pts: 6, gd: 0, gf: 7, seed: 4 } };
+  // Quarterfinal order is A, B, C, D: the old fixed bracket would have played AAA-BBB and CCC-DDD.
+  const [sf1, sf2] = reseed(["AAA", "BBB", "CCC", "DDD"], (c) => info[c]);
+  assert.deepEqual(sf1, ["AAA", "DDD"]); // rank 1 (group winner, 12 pts) v rank 4 (third in group)
+  assert.deepEqual(sf2, ["CCC", "BBB"]); // rank 2 (group winner, 10 pts) v rank 3 (runner-up)
+});
+
+test("reseed ties on placement fall back to points, goal difference, goals, then seeding", async () => {
+  const { reseedCmp } = await import("../public/assets/wjcsim.js");
+  const base = { place: 1, pts: 10, gd: 4, gf: 10, seed: 1 };
+  assert.ok(reseedCmp({ ...base, pts: 11 }, base) < 0);
+  assert.ok(reseedCmp({ ...base, gd: 5 }, base) < 0);
+  assert.ok(reseedCmp({ ...base, gf: 11 }, base) < 0);
+  assert.ok(reseedCmp({ ...base, seed: 2 }, base) < 0);
+  assert.ok(reseedCmp({ ...base, place: 2, pts: 99 }, base) > 0);
+});

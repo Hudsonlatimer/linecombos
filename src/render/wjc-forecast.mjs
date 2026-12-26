@@ -91,13 +91,13 @@ export function bracketPage(ctx) {
       <div class="bk-col mid"><h3>Semifinals</h3>${B.sf.map((m) => matchCard(T, m)).join("")}</div>
       <div class="bk-col end"><h3>Gold medal</h3>${matchCard(T, B.final)}<h3 class="sub">Bronze medal</h3>${matchCard(T, B.bronze)}<h3 class="sub">Relegation game</h3>${matchCard(T, B.relegation, ["5A", "5B"])}</div>
     </div>
-    <p class="src-note">Quarterfinals follow the usual IIHF pairings (A1–B4, B2–A3, B1–A4, A2–B3); the schedule doesn't say which game is which, so the order is our assumption. The two fifth-place teams play one relegation game on Jan 2.</p></section>
+    <p class="src-note">Quarterfinals follow the usual IIHF pairings (A1–B4, B2–A3, B1–A4, A2–B3); the schedule doesn't say which game is which, so the order is our assumption. The semifinals are reseeded, not drawn from the bracket: the four quarterfinal winners are ranked by group finish, then points, goal difference, goals scored and pre-tournament seeding, and the best plays the lowest (Semifinal 1) while the middle two meet (Semifinal 2). Which semifinal gets which slot is our assumption. The two fifth-place teams play one relegation game on Jan 2.</p></section>
   <h2 class="section-h">Who wins gold</h2>
   <section class="card">${champ.map((o) => `<div class="odds-bar"><span class="flag">${T[o.code].flag}</span><span class="ob-name">${esc(T[o.code].name)}</span><span class="ob-track"><span style="width:${(o.gold / champ[0].gold) * 100}%"></span></span><b>${pc(o.gold, 1)}</b></div>`).join("")}</section>
   <h2 class="section-h">Tournament odds</h2><section class="card" id="wjc-odds">${oddsTable(ctx)}</section>
   <div class="gc-grid" style="margin-top:20px">${groupTbl("A")}${groupTbl("B")}</div>
   <h2 class="section-h">Likeliest matchups</h2>
-  <section class="card"><div class="slots">${["QF1", "QF2", "QF3", "QF4", "SF1", "SF2", "Final", "Bronze"].map((k) => slotList(k, { QF1: "Quarterfinal 1 (A1–B4)", QF2: "Quarterfinal 2 (B2–A3)", QF3: "Quarterfinal 3 (B1–A4)", QF4: "Quarterfinal 4 (A2–B3)", SF1: "Semifinal 1", SF2: "Semifinal 2", Final: "Gold medal game", Bronze: "Bronze medal game" }[k])).join("")}</div></section>
+  <section class="card"><div class="slots">${["QF1", "QF2", "QF3", "QF4", "SF1", "SF2", "Final", "Bronze"].map((k) => slotList(k, { QF1: "Quarterfinal 1 (A1–B4)", QF2: "Quarterfinal 2 (B2–A3)", QF3: "Quarterfinal 3 (B1–A4)", QF4: "Quarterfinal 4 (A2–B3)", SF1: "Semifinal 1 (best-ranked winner vs lowest)", SF2: "Semifinal 2 (the middle two winners)", Final: "Gold medal game", Bronze: "Bronze medal game" }[k])).join("")}</div></section>
   <h2 class="section-h">All games</h2><section class="card" id="wjc-games">${gamesTable(ctx)}</section>
   <div style="margin-top:20px">${modelCard(ctx)}</div>`;
   return page({ site: ctx.site, title: "World Juniors 2027 mock bracket and predictions", description: "Projected 2027 World Juniors bracket: win probability for every game, medal and relegation odds for all ten teams from 20,000 simulated tournaments.", path: "/wjc/bracket/", active: "/wjc/", body, scripts: ["/assets/wjc-live.js#module"] });

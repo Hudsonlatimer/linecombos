@@ -3,7 +3,9 @@
 //
 // A game is two Poisson goal counts with rates set by the rating gap; regulation ties go to overtime and a shootout.
 // Group stage: round robin in two groups of five (3 points regulation win, 2 overtime or shootout win, 1 overtime loss).
-// Then the top four of each group play quarterfinals, the two fifth-place teams play one relegation game, and the medal games follow.
+// Then the top four of each group play quarterfinals (1A-4B, 2A-3B, 1B-4A, 2B-3A), the two fifth-place teams play one relegation game,
+// and the quarterfinal winners are RESEEDED for the semifinals: best-ranked winner plays the lowest-ranked, the middle two play each other.
+// The IIHF ranking is group placement, then preliminary-round points, goal difference, goals scored, then pre-tournament seeding.
 
 const C_GAP = 0.2;      // how fast scoring rates move with the rating gap
 const TIE_BOOST = 0.08; // regulation ties are a touch more common than independent goals say
@@ -33,6 +35,14 @@ export function gameProb(ra, rb, { T = 5.8 } = {}) {
 
 const pairKey = (a, b) => [a, b].sort().join("|");
 
+/** IIHF reseeding order for the semifinals. info: { place (1 = group winner), pts, gd, gf, seed (higher is better) } */
+export const reseedCmp = (x, y) => x.place - y.place || y.pts - x.pts || y.gd - x.gd || y.gf - x.gf || y.seed - x.seed;
+/** Four quarterfinal winners -> the two semifinal pairings: [best, worst] and [second, third]. */
+export function reseed(winners, infoOf) {
+  const s = [...winners].sort((a, b) => reseedCmp(infoOf(a), infoOf(b)));
+  return [[s[0], s[3]], [s[1], s[2]]];
+}
+
 /**
  * Simulate the tournament.
  * teams: [{ code, group }], schedule: [{ n, a, b, round }], ratings: { code: goals/game vs average },
@@ -57,7 +67,7 @@ export function simulate({ teams, schedule, ratings, results = {}, playoffResult
   }
 
   const r = rng(seed);
-  const acc = Object.fromEntries(codes.map((c) => [c, { rank: [0, 0, 0, 0, 0], pts: 0, qf: 0, sf: 0, final: 0, gold: 0, silver: 0, bronze: 0, rel: 0 }]));
+  const acc = Object.fromEntries(codes.map((c) => [c, { rank: [0, 0, 0, 0, 0], pts: 0, qf: 0, sf: 0, final: 0, gold: 0, silver: 0, bronze: 0, rel: 0, gf: 0, ga: 0 }]));
   const slotSeen = {};
   const note = (slot, a, b) => { const k = `${a}-${b}`; const m = (slotSeen[slot] ??= {}); m[k] = (m[k] ?? 0) + 1; };
 
@@ -80,14 +90,15 @@ export function simulate({ teams, schedule, ratings, results = {}, playoffResult
     for (const G of ["A", "B"]) {
       const tb = Object.fromEntries(groups[G].map((c) => [c, r()]));
       order[G] = [...groups[G]].sort((x, y) => st[y].pts - st[x].pts || (st[y].gf - st[y].ga) - (st[x].gf - st[x].ga) || st[y].gf - st[x].gf || tb[y] - tb[x]);
-      order[G].forEach((c, i) => { acc[c].rank[i]++; acc[c].pts += st[c].pts; });
+      order[G].forEach((c, i) => { acc[c].rank[i]++; acc[c].pts += st[c].pts; acc[c].gf += st[c].gf; acc[c].ga += st[c].ga; });
     }
     { const a = order.A[4], b = order.B[4]; const w = decide(a, b, r); acc[w === a ? b : a].rel++; }
     const at = (G, i) => order[G][i - 1];
     const qf = QF_SLOTS.map((q) => [at(...q.a), at(...q.b)]);
     qf.forEach(([a, b], i) => { acc[a].qf++; acc[b].qf++; note(`QF${i + 1}`, a, b); });
     const w = qf.map(([a, b]) => decide(a, b, r));
-    const sfPairs = [[w[0], w[1]], [w[2], w[3]]];
+    const info = (c) => ({ place: order[grp[c]].indexOf(c) + 1, pts: st[c].pts, gd: st[c].gf - st[c].ga, gf: st[c].gf, seed: rt(c) });
+    const sfPairs = reseed(w, info);
     sfPairs.forEach(([a, b], i) => { acc[a].sf++; acc[b].sf++; note(`SF${i + 1}`, a, b); });
     const sw = sfPairs.map(([a, b]) => decide(a, b, r)), sl = sfPairs.map(([a, b], i) => (sw[i] === a ? b : a));
     acc[sw[0]].final++; acc[sw[1]].final++; note("Final", sw[0], sw[1]);
@@ -99,7 +110,7 @@ export function simulate({ teams, schedule, ratings, results = {}, playoffResult
   const odds = {};
   for (const c of codes) {
     const a = acc[c];
-    odds[c] = { code: c, group: grp[c], rating: rt(c), pts: +(a.pts / sims).toFixed(2), rank: a.rank.map((x) => +(x / sims).toFixed(4)), winGroup: a.rank[0] / sims, qf: a.qf / sims, sf: a.sf / sims, final: a.final / sims,
+    odds[c] = { code: c, group: grp[c], rating: rt(c), pts: +(a.pts / sims).toFixed(2), rank: a.rank.map((x) => +(x / sims).toFixed(4)), gf: a.gf / sims, gd: (a.gf - a.ga) / sims, winGroup: a.rank[0] / sims, qf: a.qf / sims, sf: a.sf / sims, final: a.final / sims,
       gold: a.gold / sims, silver: a.silver / sims, bronze: a.bronze / sims, medal: (a.gold + a.silver + a.bronze) / sims, rel: a.rel / sims, top2: (a.rank[0] + a.rank[1]) / sims };
   }
 
@@ -112,7 +123,10 @@ export function simulate({ teams, schedule, ratings, results = {}, playoffResult
     return { n, label, a, b, pa: +p.toFixed(3), win: fx ? fx.winner : p >= 0.5 ? a : b, la: +pr.la.toFixed(1), lb: +pr.lb.toFixed(1), result: fx ? { a: fx.goals?.[a] ?? null, b: fx.goals?.[b] ?? null, ot: fx.ot ?? null } : null };
   };
   const bQF = QF_SLOTS.map((q, i) => mk(q.n, `Quarterfinal ${i + 1}`, get(q.a), get(q.b)));
-  const bSF = [mk(26, "Semifinal 1", bQF[0].win, bQF[1].win), mk(27, "Semifinal 2", bQF[2].win, bQF[3].win)];
+  // Reseed the winners exactly as the tournament will: group placement, then (expected) points, goal difference, goals, seeding.
+  const placeOf = (c) => SO[grp[c]].indexOf(c) + 1;
+  const sfP = reseed(bQF.map((m) => m.win), (c) => ({ place: placeOf(c), pts: odds[c].pts, gd: odds[c].gd, gf: odds[c].gf, seed: rt(c) }));
+  const bSF = [mk(26, "Semifinal 1", ...sfP[0]), mk(27, "Semifinal 2", ...sfP[1])];
   const loser = (m) => (m.win === m.a ? m.b : m.a);
   const bBronze = mk(28, "Bronze medal", loser(bSF[0]), loser(bSF[1]));
   const bFinal = mk(29, "Gold medal", bSF[0].win, bSF[1].win);
