@@ -19,6 +19,7 @@ import { get } from "./http.mjs";
 import { CONFIG } from "./paths.mjs";
 import { norm } from "../core/parse.mjs";
 import { loadWikiRosters, chooseRoster } from "./wjcrosters.mjs";
+import { collectCorpus, findLines } from "./wjclines.mjs";
 
 const readJson = async (f, fb) => { try { return JSON.parse(await fs.readFile(f, "utf8")); } catch { return fb; } };
 const INTL = /^(wjc|wjac|wc\b|wc-|og\b|u-?1\d|u-?2\d|hlinka|olympics|5 nations|4 nations|int'?l|ivan|whc|youth|champions|eht\b)/i;
@@ -270,6 +271,7 @@ export async function buildWjc({ prospectsByTeam, rostersByTeam }) {
 
   // ---------- 4. Per country ----------
   const teams = {};
+  const autoCorpus = await collectCorpus().catch((e) => { console.warn(`  lines scan failed: ${e.message}`); return null; }), autoFound = {};
   for (const t of cfg.teams) {
     let players = eligible.filter((p) => p.code === t.code);
     const official = rosters[t.code];
@@ -280,6 +282,12 @@ export async function buildWjc({ prospectsByTeam, rostersByTeam }) {
         // Nicknames ("Cam" for Cameron): same surname, same first letter, same country
         ?? (() => { const m = eligible.filter((p) => p.code === t.code && norm(p.last) === norm(w.last ?? "") && norm(p.first)[0] === norm(w.first ?? "")[0]); return m.length === 1 ? m[0] : null; })()
         ?? { id: `x-${w.key}`, first: w.first ?? "", last: w.last ?? w.name, pos: w.pos, shoots: w.shoots, code: t.code, score: 0.25, reason: [w.club, w.league].filter(Boolean).join(" · "), unmatched: true });
+    }
+    // Lines reported anywhere we look (reporters' posts, NHL.com, Hockey Canada's live blog, configured feeds) replace an older or projected set.
+    if (autoCorpus) {
+      const found = findLines(autoCorpus, players.map((p) => ({ first: p.first, last: p.last, pos: p.pos })));
+      const have = manualLines[t.code];
+      if (found && (!have || have.kind === "public" || Date.parse(found.at ?? 0) > Date.parse(have.reportedAt ?? 0))) { manualLines[t.code] = found; autoFound[t.code] = found.short; }
     }
     // With an announced roster everyone on it counts, NHL players and unconfirmed ages included.
     const confirmed = (p) => (official?.players?.length ? true : !p.inNhl) && !p.ageUnknown;
@@ -367,5 +375,6 @@ export async function buildWjc({ prospectsByTeam, rostersByTeam }) {
       })),
     };
   }
-  return { cfg, teams, poolSize: eligible.length };
+  if (Object.keys(autoFound).length) console.log(`  lines found automatically: ${Object.entries(autoFound).map(([c, w]) => `${c} (${w})`).join(", ")}`);
+  return { cfg, teams, poolSize: eligible.length, autoLines: autoFound };
 }

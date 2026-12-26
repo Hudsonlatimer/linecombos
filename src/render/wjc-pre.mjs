@@ -1,7 +1,8 @@
 // World Juniors pre-tournament (exhibition) games: the /wjc/pre/ page, the home-page card, and the team-page box.
 // The markup carries data- hooks (data-pre-n, data-s, data-st) so public/assets/wjc-pre.js can update scores in place.
 import { esc, attr, localTime, page, stage } from "./html.mjs";
-import { mtDate, goalsHtml } from "../../public/assets/wjcpre-core.js";
+import { mtDate, goalsHtml, standings, standingsHtml } from "../../public/assets/wjcpre-core.js";
+import { rankGroup } from "../../public/assets/wjcsim.js";
 
 const code = (c) => c.toLowerCase();
 const WEEKDAY = (utc) => new Date(Date.parse(utc) - 7 * 3600e3).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
@@ -136,4 +137,17 @@ export function prePage(ctx) {
       <li>Sources: ${pre.sources.map((s) => `<a href="${attr(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(", ")}.</li></ul></section>
   </aside></div>`;
   return page({ site: ctx.site, title: "World Juniors pre-tournament games: scores, schedule and lineups", description: "Every 2027 World Juniors pre-tournament game from Dec 17 to 23: live scores, schedule, results, exhibition records and the lines each team ran.", path: "/wjc/pre/", active: "/wjc/", body });
+}
+
+/** Group standings for the tournament (both groups), computed from finished group games; the browser keeps them current. */
+export function standingsCard(ctx) {
+  const { cfg, pre } = ctx.wjc;
+  const groups = { A: [], B: [] }, seeds = {}, meta = {};
+  for (const t of cfg.teams) { groups[t.group].push(t.code); seeds[t.code] = t.seed ?? 99; meta[t.code] = { name: t.name, flag: t.flag }; }
+  const st = standings(groups, seeds, pre.tour ?? [], rankGroup);
+  const played = Object.values(st).flat().reduce((n, r) => n + r.gp, 0) / 2;
+  return `<section class="card gc-stand" data-standings data-groups="${attr(JSON.stringify(groups))}" data-seeds="${attr(JSON.stringify(seeds))}">
+    <h2>Group standings <span class="muted small">${played ? `${played} of 20 group games played` : "before the first game"} · top four in each group advance</span></h2>
+    <div class="stand-grid">${Object.entries(st).map(([g, rows]) => `<div><h3>Group ${g}</h3>${standingsHtml(g, rows, meta)}</div>`).join("")}</div>
+    <p class="muted small">Points: 3 for a win in regulation, 2 for an OT or shootout win, 1 for an OT or shootout loss. Ties are broken by head-to-head points, goal difference, goals scored, then pre-tournament seeding.</p></section>`;
 }

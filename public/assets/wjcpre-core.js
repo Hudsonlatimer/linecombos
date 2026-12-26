@@ -189,3 +189,50 @@ export function hcResults(cfg, hc) {
   }
   return { results, playoffResults };
 }
+
+/**
+ * Group standings from finished group games (IIHF points: 3 for a regulation win, 2 for an OT/shootout win, 1 for an OT/shootout loss).
+ * groups: { A: [codes], B: [codes] }, seeds: { CODE: seedNo }, games: [{ a, b, status, result: { a, b, ot } }], rankGroup from wjcsim.js (passed in so this file has no imports). Ordered with the IIHF tiebreakers.
+ */
+export function standings(groups, seeds, games, rankGroup) {
+  const out = {};
+  for (const [grp, list] of Object.entries(groups)) {
+    const row = Object.fromEntries(list.map((c) => [c, { code: c, gp: 0, w: 0, otw: 0, otl: 0, l: 0, gf: 0, ga: 0, pts: 0 }]));
+    const gs = [];
+    for (const g of games) {
+      if (!row[g.a] || !row[g.b] || g.status !== "final" || !g.result) continue;
+      const ga = g.result.a, gb = g.result.b, ot = !!g.result.ot, aw = ga > gb;
+      const [W, L] = aw ? [row[g.a], row[g.b]] : [row[g.b], row[g.a]];
+      W.gp++; L.gp++; row[g.a].gf += ga; row[g.a].ga += gb; row[g.b].gf += gb; row[g.b].ga += ga;
+      if (ot) { W.otw++; L.otl++; W.pts += 2; L.pts += 1; } else { W.w++; L.l++; W.pts += 3; }
+      gs.push({ a: g.a, b: g.b, ga, gb, pa: aw ? (ot ? 2 : 3) : ot ? 1 : 0, pb: aw ? (ot ? 1 : 0) : ot ? 2 : 3 });
+    }
+    out[grp] = rankGroup(list, gs, (c) => seeds[c] ?? 99).map((c) => row[c]);
+  }
+  return out;
+}
+
+const STAND_COLS = ["gp", "w", "otw", "otl", "l", "gf", "ga", "pts"];
+/** One group's table. Rows carry data-code so the browser can update them in place as scores come in. */
+export function standingsHtml(grp, rows, meta, { advance = 4 } = {}) {
+  const e = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return `<div class="table-wrap"><table class="tbl compact gc-stand-tbl" data-stand-group="${grp}"><thead><tr><th class="n">#</th><th>Team</th><th class="n">GP</th><th class="n">W</th><th class="n">OTW</th><th class="n">OTL</th><th class="n">L</th><th class="n">GF</th><th class="n">GA</th><th class="n">PTS</th></tr></thead><tbody>${rows.map((r, i) =>
+    `<tr data-code="${r.code}" class="${i < advance ? "adv" : "out"}"><td class="n pos">${i + 1}</td><td><a href="/wjc/${r.code.toLowerCase()}/">${meta[r.code]?.flag ?? ""} ${e(meta[r.code]?.name ?? r.code)}</a></td>${STAND_COLS.map((c) => `<td class="n${c === "pts" ? " pts" : ""}" data-c="${c}">${r[c]}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+
+/** Update server-rendered standings tables in place from the latest games (browser). root: element holding [data-stand-group] tables. */
+export function patchStandings(root, groups, seeds, games, rankGroup) {
+  const st = standings(groups, seeds, games, rankGroup);
+  for (const [grp, rows] of Object.entries(st)) {
+    const tb = root.querySelector(`[data-stand-group="${grp}"] tbody`);
+    if (!tb) continue;
+    const by = Object.fromEntries([...tb.children].map((tr) => [tr.dataset.code, tr]));
+    rows.forEach((r, i) => {
+      const tr = by[r.code]; if (!tr) return;
+      tr.querySelector(".pos").textContent = i + 1;
+      tr.className = i < 4 ? "adv" : "out";
+      for (const c of STAND_COLS) { const td = tr.querySelector(`[data-c="${c}"]`); if (td && td.textContent !== String(r[c])) td.textContent = r[c]; }
+      tb.appendChild(tr);
+    });
+  }
+}

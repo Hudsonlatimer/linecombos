@@ -3,7 +3,7 @@
 // goals and shots by period, box score), 3) goal and final alerts, 4) a "live" badge.
 // Everything comes from Hockey Canada's feed, republished every 30 s by .github/workflows/wjc-live.yml (their site blocks browsers and
 // Vercel and has no CORS, so a GitHub job copies it to a branch we can read).
-import { parseHC, merge, statusOf, goalsHtml, penaltiesHtml, periodsHtml, teamBoxHtml, GAME_MS } from "./wjcpre-core.js";
+import { parseHC, merge, statusOf, goalsHtml, penaltiesHtml, periodsHtml, teamBoxHtml, patchStandings, GAME_MS } from "./wjcpre-core.js";
 
 const LC = (window.LC ??= {});
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -19,7 +19,17 @@ const gameUrl = (g) => `/wjc/game/${keyOf(g)}/`;
 const team = (c) => `${base?.teams?.[c]?.flag ?? ""} ${esc(base?.teams?.[c]?.name ?? c)}`;
 const setHtml = (el, html) => { if (el && el.dataset.sig !== html) { el.dataset.sig = html; el.innerHTML = html; } };
 
+let rank = null;
+async function patchTables() {
+  const box = document.querySelector("[data-standings]");
+  if (!box) return;
+  try {
+    rank ??= (await import("/assets/wjcsim.js" + (new URL(import.meta.url).search || ""))).rankGroup;
+    patchStandings(box, JSON.parse(box.dataset.groups), JSON.parse(box.dataset.seeds), games.filter((g) => !String(keyOf(g)).startsWith("pre-")), rank);
+  } catch {}
+}
 function patch() {
+  patchTables();
   for (const el of document.querySelectorAll("[data-pre-n]")) {
     const g = games.find((x) => keyOf(x) === el.dataset.preN);
     if (!g) continue;

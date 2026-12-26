@@ -1,6 +1,6 @@
 import { esc, attr, localTime, stage, pill, page, pct } from "./html.mjs";
 import { gamesTable, oddsTable, teamForecast } from "./wjc-forecast.mjs";
-import { teamPreCard, homePreCard } from "./wjc-pre.mjs";
+import { teamPreCard, homePreCard, standingsCard } from "./wjc-pre.mjs";
 
 const short = (p) => (p ? `${p.first?.[0] ?? ""}. ${p.last}` : "—");
 const code = (c) => c.toLowerCase();
@@ -39,6 +39,7 @@ export function wjcHub(ctx) {
     <div class="countdown" data-until="${attr(cfg.schedule[0].utc)}"></div><p class="hero-cta"><a class="btn" href="/wjc/bracket/">Mock bracket &amp; tournament odds →</a> <a class="btn ghost" href="/wjc/pre/">Pre-tournament games →</a></p></div>
   </section>
   ${homePreCard(ctx)}
+  ${standingsCard(ctx)}
   ${Object.entries(groups).map(([g, ts]) => `<h2 class="section-h">Group ${g} <span class="muted small">${g === "A" ? "Red Deer" : "Edmonton"}</span></h2><div class="wjc-grid">${ts.map(card).join("")}</div>`).join("")}
   <h2 class="section-h">Tournament odds <span class="muted small">from ${ctx.wjc.forecast.sims.toLocaleString()} simulated tournaments · <a href="/wjc/bracket/">mock bracket</a></span></h2>
   <section class="card" id="wjc-odds">${oddsTable(ctx)}</section>

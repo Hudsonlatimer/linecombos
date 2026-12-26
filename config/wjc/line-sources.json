@@ -1,0 +1,5 @@
+{
+  "_help": "Extra places the build scans for World Juniors lines, on top of the posts we already keep, NHL.com's World Juniors stories and Hockey Canada's live blog. feeds: RSS/Atom URLs. pages: article pages to read as text. Only public pages that allow automated reading; add one here and the next build picks it up.",
+  "feeds": [],
+  "pages": []
+}

@@ -1695,3 +1695,11 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); }
 .tour-home .pre-head h2 { font-size: 22px; }
 .gc-box h3 { margin: 4px 0 8px; font: 800 18px/1.1 var(--display); text-transform: uppercase; }
 .gc-boxes .gc-box { min-width: 0; }
+
+.gc-stand .stand-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.gc-stand h3{margin:6px 0;font-size:.95rem}
+.gc-stand-tbl td.pts{font-weight:700}
+.gc-stand-tbl tr.out td{opacity:.62}
+.gc-stand-tbl td.pos{color:var(--muted,#8a93a4)}
+.gc-stand-tbl tr.adv td.pos{color:var(--accent,#e0334c);font-weight:700}
+@media (max-width:760px){.gc-stand .stand-grid{grid-template-columns:1fr}}
