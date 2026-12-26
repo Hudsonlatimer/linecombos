@@ -11,7 +11,7 @@ const decode = (s) => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/&#(\d+);
   .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&ndash;/g, "–").replace(/&#8211;/g, "–").replace(/\s+/g, " ").trim();
 const code = (name) => NAME_TO_CODE[String(name).trim().toLowerCase()] ?? null;
 
-/** Mountain Time (UTC-7 in December) calendar date of a UTC time, as "Dec 18". The sources list games in Mountain Time. */
+/** Hockey Canada local calendar date (label time, UTC-6) of a UTC time, as "Dec 18". The sources list games in Mountain Time. */
 export function mtDate(utc) {
   const d = new Date(Date.parse(utc) - 7 * 3600e3);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
