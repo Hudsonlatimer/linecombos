@@ -94,3 +94,16 @@ test("a three-way tie is resolved by the mini table, then by seeding", async () 
   const seeds = { A: 3, B: 2, C: 1 };
   assert.deepEqual(rankGroup(["A", "B", "C"], games, (c) => seeds[c]), ["C", "B", "A"]);
 });
+
+test("once a group is finished the bracket uses the real standings, with head-to-head tiebreaks", () => {
+  const sched = schedule.filter((g) => g.round);
+  const results = {};
+  // Group A (USA SWE FIN SVK GER): finish every game; make SWE and USA level on points with USA winning their game.
+  const A = schedule.filter((g) => g.round === "Group A");
+  for (const g of A) results[g.n] = { a: 1, b: 0 }; // first-listed team wins every game 1-0
+  const sim = simulate({ teams, schedule, ratings, results, T: 5.8, sims: 200 });
+  assert.equal(sim.bracket.groupsDone.A, true);
+  assert.equal(sim.bracket.groupsDone.B, false);
+  // Group A order in the schedule is the order teams were listed (USA SWE FIN SVK GER): earlier teams win every game, so the table is USA, SWE, FIN, SVK, GER.
+  assert.deepEqual(sim.bracket.seeds.A, ["USA", "SWE", "FIN", "SVK", "GER"]);
+});

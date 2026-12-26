@@ -152,7 +152,10 @@ export function simulate({ teams, schedule, ratings, results = {}, playoffResult
   }
 
   // Mock bracket: seed each group by expected finish, then take the favourite (or the actual winner) in every game.
-  const seedOrder = (G) => [...groups[G]].sort((x, y) => odds[y].pts - odds[x].pts || odds[y].rating - odds[x].rating);
+  // Once every game in a group has been played, its table is no longer a forecast: use the real standings, with the IIHF tiebreakers.
+  const actual = (G) => gGames.filter((g) => grp[g.a] === G).map((g) => { const x = results[g.n]; if (!x) return null; const aw = x.a > x.b, wp = x.ot ? 2 : 3, lp = x.ot ? 1 : 0; return { a: g.a, b: g.b, ga: x.a, gb: x.b, pa: aw ? wp : lp, pb: aw ? lp : wp }; });
+  const done = Object.fromEntries(["A", "B"].map((G) => { const l = actual(G); return [G, l.length > 0 && l.every(Boolean)]; }));
+  const seedOrder = (G) => done[G] ? rankGroup(groups[G], actual(G), seedNo) : [...groups[G]].sort((x, y) => odds[y].pts - odds[x].pts || seedNo(x) - seedNo(y));
   const SO = { A: seedOrder("A"), B: seedOrder("B") };
   const get = ([G, i]) => SO[G][i - 1];
   const mk = (n, label, a, b) => {
@@ -168,7 +171,7 @@ export function simulate({ teams, schedule, ratings, results = {}, playoffResult
   const bBronze = mk(28, "Bronze medal", loser(bSF[0]), loser(bSF[1]));
   const bFinal = mk(29, "Gold medal", bSF[0].win, bSF[1].win);
   const bRel = mk(21, "Relegation", SO.A[4], SO.B[4]);
-  const bracket = { seeds: SO, qf: bQF, sf: bSF, bronze: bBronze, final: bFinal, relegation: bRel, champion: bFinal.win, silver: loser(bFinal), bronzeWinner: bBronze.win };
+  const bracket = { groupsDone: done, seeds: SO, qf: bQF, sf: bSF, bronze: bBronze, final: bFinal, relegation: bRel, champion: bFinal.win, silver: loser(bFinal), bronzeWinner: bBronze.win };
   const slots = Object.fromEntries(Object.entries(slotSeen).map(([k, m]) => [k, Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([pair, n]) => ({ pair: pair.split("-"), p: +(n / sims).toFixed(3) }))]));
   return { sims, T, odds, games, bracket, slots, groups };
 }

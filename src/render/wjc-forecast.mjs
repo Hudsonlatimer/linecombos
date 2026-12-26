@@ -79,7 +79,7 @@ export function bracketPage(ctx) {
   };
   const champ = Object.values(F.odds).sort((a, b) => b.gold - a.gold).slice(0, 5);
   const body = `<section class="hero wjc-hero"><div><p class="eyebrow"><a href="/wjc/">${esc(cfg.name)}</a> · mock bracket</p><h1>Projected World Juniors bracket</h1>
-    <p class="lede">We play the whole tournament ${F.sims.toLocaleString()} times from team ratings built on recent results, public roster projections and each team's projected lineup. This bracket seeds every group by its average finish and takes the favourite in each game. The odds below show how often each result really happens.</p></div></section>
+    <p class="lede">We play the whole tournament ${F.sims.toLocaleString()} times from team ratings built on recent results, public roster projections and each team's projected lineup. Until a group is finished, this bracket seeds it by its average finish; once all of a group's games are played it switches to the real standings. It takes the favourite in each game. The odds below show how often each result really happens.</p></div></section>
   <div id="wjc-ctl"></div>
   <div class="rec-tiles" id="wjc-tiles"><div class="tile-stat"><b>${T[B.champion].flag} ${esc(T[B.champion].name)}</b><span>Projected gold · ${pc(F.odds[B.champion].gold)} to win it</span></div>
     <div class="tile-stat"><b>${T[B.silver].flag} ${esc(T[B.silver].name)}</b><span>Projected silver · ${pc(F.odds[B.silver].medal)} to medal</span></div>
@@ -91,6 +91,7 @@ export function bracketPage(ctx) {
       <div class="bk-col mid"><h3>Semifinals</h3>${B.sf.map((m) => matchCard(T, m)).join("")}</div>
       <div class="bk-col end"><h3>Gold medal</h3>${matchCard(T, B.final)}<h3 class="sub">Bronze medal</h3>${matchCard(T, B.bronze)}<h3 class="sub">Relegation game</h3>${matchCard(T, B.relegation, ["5A", "5B"])}</div>
     </div>
+    ${B.groupsDone?.A && B.groupsDone?.B ? `<p class="src-note"><b>Group stage finished.</b> Seeds and quarterfinal matchups come from the real standings; the semifinals are reseeded from the actual quarterfinal winners as they finish.</p>` : B.groupsDone?.A || B.groupsDone?.B ? `<p class="src-note"><b>Group ${B.groupsDone.A ? "A" : "B"} is finished</b>, so its seeds are the real standings; the other group is still a projection.</p>` : ""}
     <p class="src-note">Quarterfinals follow the usual IIHF pairings (A1–B4, B2–A3, B1–A4, A2–B3); the schedule doesn't say which game is which, so the order is our assumption. The semifinals are reseeded, not drawn from the bracket: the four quarterfinal winners are ranked by group finish, then points, goal difference, goals scored and pre-tournament seeding, and the best plays the lowest (Semifinal 1) while the middle two meet (Semifinal 2). Which semifinal gets which slot is our assumption. The two fifth-place teams play one relegation game on Jan 2.</p></section>
   <h2 class="section-h">Who wins gold</h2>
   <section class="card">${champ.map((o) => `<div class="odds-bar"><span class="flag">${T[o.code].flag}</span><span class="ob-name">${esc(T[o.code].name)}</span><span class="ob-track"><span style="width:${(o.gold / champ[0].gold) * 100}%"></span></span><b>${pc(o.gold, 1)}</b></div>`).join("")}</section>
