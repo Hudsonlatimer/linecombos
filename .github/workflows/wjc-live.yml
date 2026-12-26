@@ -1,6 +1,6 @@
 name: WJC live feed
 
-# Hockey Canada's exhibition feed (live score, period, shots, goals) can't be read from a browser or from Vercel (Cloudflare turns both away),
+# Hockey Canada's World Juniors feed, tournament and exhibition (live score, period, shots, goals, penalties, box score) can't be read from a browser or from Vercel (Cloudflare turns both away),
 # but curl on a GitHub runner gets through. This job polls it every 30 seconds and publishes each change to the `live-data` branch,
 # which the site reads from raw.githubusercontent.com (open CORS, short cache). It queues itself again when it finishes.
 # Pushes made with the built-in token don't start other workflows, so this never triggers a site build.
@@ -26,14 +26,14 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      URL: https://www.hockeycanada.ca/api/getExhibitionData?modelType=scoresAndSchedule&eventId=7&subseasonId=1144&exhibitionId=1168&lang=en-ca
+      URL: https://www.hockeycanada.ca/api/getExhibitionData?modelType=scoresAndSchedule&eventId=7&subseasonId=1144&lang=en-ca
     steps:
       - name: Poll and publish
         id: poll
         run: |
-          # Only while the exhibition games are on: Dec 17 to Dec 24 (UTC).
+          # Only while the tournament is on: Dec 26 (12:00 UTC) to Jan 6 (UTC).
           now=$(date -u +%s)
-          if [ "$now" -gt "$(date -u -d '2026-12-24 14:00' +%s)" ] || [ "$now" -lt "$(date -u -d '2026-12-17 12:00' +%s)" ]; then echo "outside the exhibition window"; echo "stop=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$now" -gt "$(date -u -d '2027-01-06 06:00' +%s)" ] || [ "$now" -lt "$(date -u -d '2026-12-26 12:00' +%s)" ]; then echo "outside the tournament window"; echo "stop=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           last=""
           for i in $(seq 1 38); do
             curl -s -m 20 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36" "$URL&_=$(date +%s)" -o live.json || true
@@ -41,7 +41,7 @@ jobs:
               h=$(sha1sum live.json | cut -d' ' -f1)
               if [ "$h" != "$last" ]; then
                 last=$h
-                d=$(mktemp -d); cp live.json "$d/wjc-hc.json"; date -u +%FT%TZ > "$d/updated.txt"
+                d=$(mktemp -d); cp live.json "$d/wjc-tour.json"; date -u +%FT%TZ > "$d/updated.txt"
                 (cd "$d" && git init -q && git checkout -q -b live-data && git add . \
                   && git -c user.name=full-strength-bot -c user.email=actions@users.noreply.github.com commit -qm "live feed $(date -u +%T)" \
                   && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-data) && echo "published at $(date -u +%T)" || echo "publish failed"
