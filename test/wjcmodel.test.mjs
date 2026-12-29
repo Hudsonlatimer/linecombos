@@ -49,3 +49,18 @@ test("a final roster beats a camp list; a hand-written final beats Wikipedia", (
   assert.equal(chooseRoster(null, mk("camp", 22)).players.length, 22);
   assert.equal(chooseRoster(mk("camp", 22), null).players.length, 22);
 });
+
+import { teamRatings, cleanHistory as _clean } from "../src/lib/wjcmodel.mjs";
+test("games played in the tournament move ratings, and analyst/roster terms fade as a team plays", () => {
+  const hist = _clean([
+    { year: 2026, host: "USA", a: "AAA", b: "BBB", ga: 4, gb: 2, date: "2026-01-02" }, { year: 2026, host: "USA", a: "AAA", b: "CCC", ga: 3, gb: 1, date: "2026-01-03" },
+    { year: 2026, host: "USA", a: "BBB", b: "CCC", ga: 3, gb: 2, date: "2026-01-04" },
+  ]);
+  const base = { hist, codes: ["AAA", "BBB", "CCC"], start: "2026-12-26", asOf: "2026-12-30", params: { halfLife: 4, ridge: 4, live: 6, host: 0.05, analystWeight: 0.2, fade: 6 },
+    priors: { AAA: 1, BBB: 0, CCC: -1 }, roster: { AAA: 0.3, BBB: 0, CCC: -0.3 }, hostCode: "ZZZ" };
+  const before = teamRatings({ ...base, live: [] }).teams, after = teamRatings({ ...base, live: [{ year: 2027, host: "ZZZ", a: "AAA", b: "BBB", ga: 1, gb: 6, date: "2026-12-27" }] }).teams;
+  assert.ok(after.BBB.rating > before.BBB.rating, "the team that won big goes up");
+  assert.ok(after.AAA.rating < before.AAA.rating, "the team that lost big goes down");
+  assert.equal(after.AAA.gp, 1);
+  assert.ok(Math.abs(after.AAA.roster) < Math.abs(before.AAA.roster), "roster term fades after a game");
+});

@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import { cleanHistory, walkForward, score } from "../src/lib/wjcmodel.mjs";
 const games = cleanHistory(JSON.parse(fs.readFileSync("config/wjc/history.json", "utf8")));
-const P = { halfLife: 4, ridge: 4, live: 2, host: 0.05 };
+const P = { halfLife: 4, ridge: 4, live: 6, host: 0.05 };
 const rows = walkForward(games, [2021, 2022, 2023, 2024, 2025, 2026], P);
 const grid = [];
 if (process.argv.includes("--grid")) {

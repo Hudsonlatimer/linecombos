@@ -5,6 +5,7 @@
 const VER = import.meta.url.match(/\?.*$/)?.[0] ?? "";
 const S = await import("/assets/wjcsim.js" + VER);
 const P = await import("/assets/wjcpre-core.js" + VER);
+const W = await import("/assets/wjcfit.js" + VER);
 const HC_LIVE = "https://raw.githubusercontent.com/Hudsonlatimer/linecombos/live-data/wjc-tour.json";
 
 const $ = (id) => document.getElementById(id);
@@ -27,11 +28,25 @@ async function start() {
   const bar = (pa, a, b) => `<span class="wb" role="img" aria-label="${esc(`${T[a].name} ${pc(pa)}, ${T[b].name} ${pc(1 - pa)}`)}"><b class="wb-p">${pc(pa)}</b><span class="wb-t"><i style="width:${(pa * 100).toFixed(1)}%;background:var(--wjc-a,#3b82f6)"></i><i style="width:${((1 - pa) * 100).toFixed(1)}%;background:var(--wjc-b,#ef4444)"></i></span><b class="wb-p">${pc(1 - pa)}</b></span>`;
   const local = (utc) => new Date(utc).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+  // Every team is re-rated from the history plus this tournament's games so far (feed, Wikipedia and anything you typed in), so the
+  // win chances react the moment a game ends, without waiting for a site rebuild.
+  const rf = D.refit;
+  const histRows = rf ? W.cleanHistory(rf.hist.map(([a, b, ga, gb, date, year, host]) => ({ a, b, ga, gb, date, year, host }))) : [];
+  const asOf = (() => { const d = new Date(Date.now() + 864e5).toISOString().slice(0, 10); return d > "2027-01-08" ? "2027-01-08" : d; })();
+  function rate(results, playoffResults) {
+    const live = [];
+    for (const g of D.cfg.schedule) { const r = results[g.n]; if (r && g.a && g.b) live.push({ year: 2027, host: rf.hostCode, a: g.a, b: g.b, ga: r.a, gb: r.b, date: g.utc.slice(0, 10) }); }
+    for (const [k, r] of Object.entries(playoffResults)) { const [a, b] = k.split("|"); live.push({ year: 2027, host: rf.hostCode, a, b, ga: r.goals?.[a] ?? 0, gb: r.goals?.[b] ?? 0, date: r.date ?? "2027-01-02" }); }
+    return W.teamRatings({ hist: histRows, live, codes: [...codes], start: rf.start, asOf, params: rf.params, priors: rf.priors, proxy: rf.proxy, roster: rf.roster, hostCode: rf.hostCode });
+  }
   function effective() {
     const results = { ...D.results, ...feed.results };
     for (const [n, v] of Object.entries(user.scores)) { if (v && Number.isInteger(v.a) && Number.isInteger(v.b)) results[n] = v; else delete results[n]; }
-    const ratings = Object.fromEntries(Object.entries(D.ratings).map(([c, r]) => [c, r.rating + (user.adj[c] ?? 0)]));
-    return { results, playoffResults: { ...D.playoffResults, ...feed.playoffResults }, ratings };
+    const playoffResults = { ...D.playoffResults, ...feed.playoffResults };
+    let base = Object.fromEntries(Object.entries(D.ratings).map(([c, r]) => [c, r.rating])), T = D.T;
+    if (rf) { try { const R = rate(results, playoffResults); base = Object.fromEntries(Object.entries(R.teams).map(([c, r]) => [c, r.rating])); T = R.T; } catch {} }
+    const ratings = Object.fromEntries(Object.entries(base).map(([c, r]) => [c, r + (user.adj[c] ?? 0)]));
+    return { results, playoffResults, ratings, T };
   }
 
   function render(sim) {
@@ -75,7 +90,7 @@ async function start() {
 
   function recompute() {
     const e = effective();
-    const sim = S.simulate({ teams: D.cfg.teams, schedule: D.cfg.schedule, ratings: e.ratings, results: e.results, playoffResults: e.playoffResults, T: D.T, sims: 8000, seed: 20261226 });
+    const sim = S.simulate({ teams: D.cfg.teams, schedule: D.cfg.schedule, ratings: e.ratings, results: e.results, playoffResults: e.playoffResults, T: e.T, sims: 8000, seed: 20261226 });
     render(sim);
     status();
   }

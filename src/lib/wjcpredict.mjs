@@ -7,12 +7,15 @@ import { get } from "./http.mjs";
 import { gameProb, rates, simulate, parseWiki, matchResults } from "../../public/assets/wjcsim.js";
 import { loadTourFeed } from "./wjcpre.mjs";
 import { hcResults } from "../../public/assets/wjcpre-core.js";
-import { cleanHistory, fit, C_GAP } from "./wjcmodel.mjs";
+import { cleanHistory, teamRatings } from "./wjcmodel.mjs";
 
 export { gameProb, rates };
 const readJson = async (f, fb) => { try { return JSON.parse(await fs.readFile(f, "utf8")); } catch { return fb; } };
 export const WIKI_PAGE = "2027_World_Junior_Ice_Hockey_Championships";
 export const WIKI_URL = `https://en.wikipedia.org/w/api.php?action=parse&page=${WIKI_PAGE}&prop=wikitext&format=json&formatversion=2`;
+
+/** Today's date (UTC) plus a day, capped at the end of the tournament: the fit treats everything before it as played. */
+export const asOfDate = (now = Date.now()) => { const d = new Date(now + 864e5).toISOString().slice(0, 10); return d > "2027-01-08" ? "2027-01-08" : d; };
 
 /** Roster strength index from a team's projected lineup (forwards, defence, goalie). */
 function rosterIndex(t) {
@@ -26,7 +29,9 @@ function rosterIndex(t) {
 
 // Parameters picked by walking forward through the 2021-2025 tournaments (scripts/wjc-backtest.mjs): 173 games, 79% of winners
 // picked, log loss 0.44 against 0.69 for a coin flip, and well calibrated. 2026 was never used to choose them.
-export const MODEL = { halfLife: 4, ridge: 4, live: 2, host: 0.05, analystWeight: 0.2 };
+// live: games of the tournament being played count 6x a past game (backtest: 4-8 is the best range for games in the second half of a tournament).
+// fade: the analyst and roster pieces count 1 / (1 + gamesPlayed / fade) as a team plays; they cover a roster the results haven't seen yet.
+export const MODEL = { halfLife: 4, ridge: 4, live: 6, host: 0.05, analystWeight: 0.2, fade: 6 };
 
 /** This tournament's finished games, in the shape the fit wants. */
 function liveGames(cfg, res) {
@@ -46,32 +51,23 @@ function liveGames(cfg, res) {
 export async function ratings(wjc, res = { results: {}, playoffResults: {} }) {
   const cfgR = await readJson(path.join(CONFIG, "wjc", "ratings.json"), { priors: {}, rosterWeight: 0.4, goalsPerGame: 5.8 });
   const hist = cleanHistory(await readJson(path.join(CONFIG, "wjc", "history.json"), []));
-  const live = liveGames(wjc.cfg, res).map((g) => ({ ...g, t: Date.parse(`${g.date}T12:00:00Z`) / 864e5 }));
-  const all = [...hist, ...live].sort((x, y) => x.t - y.t);
+  const live = liveGames(wjc.cfg, res);
   const codes = wjc.cfg.teams.map((t) => t.code), start = wjc.cfg.schedule[0].utc.slice(0, 10);
-  const asOf = new Date(Date.now() + 864e5).toISOString().slice(0, 10) > "2027-01-08" ? "2027-01-08" : new Date(Date.now() + 864e5).toISOString().slice(0, 10);
-  const F = fit(all, asOf < start ? start : asOf, MODEL, { liveFrom: start });
-  const F0 = live.length ? fit(hist, start, MODEL) : F; // the same fit without this tournament: the difference is "form so far"
-  // A team with no top-division games yet (promoted Norway) starts like the teams that usually sit at the bottom: Denmark, Austria, Kazakhstan.
-  const proxy = (R) => { const out = { ...R }; for (const [c, srcs] of Object.entries(cfgR.proxy ?? {})) if (out[c] == null) { const v = srcs.map((x) => R[x]).filter((x) => x != null); if (v.length) out[c] = v.reduce((a, b) => a + b, 0) / v.length; } return out; };
-  const center = (R0) => { const R = proxy(R0); const m = codes.reduce((s, c) => s + (R[c] ?? 0), 0) / codes.length; return (c) => (R[c] ?? 0) - m; };
-  const hR = center(F.rating), h0 = center(F0.rating);
   const R = Object.fromEntries(codes.map((c) => [c, rosterIndex(wjc.teams[c])]));
   const mean = codes.reduce((s, c) => s + R[c].index, 0) / codes.length;
   const sd = Math.sqrt(codes.reduce((s, c) => s + (R[c].index - mean) ** 2, 0) / codes.length) || 1;
-  const pm = codes.reduce((s, c) => s + (cfgR.priors[c] ?? 0), 0) / codes.length;
-  const hostBonus = MODEL.host / C_GAP, hostCode = wjc.cfg.host ?? "CAN";
+  const roster = Object.fromEntries(codes.map((c) => [c, cfgR.rosterWeight * ((R[c].index - mean) / sd) * 0.9 * R[c].complete]));
+  const input = { hist, live, codes, start, asOf: asOfDate(), params: MODEL, priors: cfgR.priors, proxy: cfgR.proxy ?? {}, roster, hostCode: wjc.cfg.host ?? "CAN" };
+  const T = teamRatings(input);
   const out = {};
   for (const c of codes) {
-    const results = (1 - MODEL.analystWeight) * hR(c), analysts = MODEL.analystWeight * ((cfgR.priors[c] ?? 0) - pm);
-    const z = (R[c].index - mean) / sd;
-    const roster = cfgR.rosterWeight * z * 0.9 * R[c].complete;
-    const prior = results + analysts, form = live.length ? (1 - MODEL.analystWeight) * (hR(c) - h0(c)) : 0;
-    const host = c === hostCode ? hostBonus : 0;
-    out[c] = { prior: +prior.toFixed(2), results: +results.toFixed(2), analysts: +analysts.toFixed(2), roster: +roster.toFixed(2), form: +form.toFixed(2), host: +host.toFixed(2),
-      rating: +(prior + roster + host).toFixed(3), complete: +R[c].complete.toFixed(2), parts: { F: +R[c].F.toFixed(2), D: +R[c].D.toFixed(2), G: +R[c].G.toFixed(2) } };
+    const r = T.teams[c], f = (x) => +x.toFixed(2);
+    out[c] = { prior: f(r.prior), results: f(r.results), analysts: f(r.analysts), roster: f(r.roster), form: f(r.form), host: f(r.host),
+      rating: +r.rating.toFixed(3), complete: +R[c].complete.toFixed(2), gp: r.gp, parts: { F: +R[c].F.toFixed(2), D: +R[c].D.toFixed(2), G: +R[c].G.toFixed(2) } };
   }
-  return { teams: out, T: +F.T.toFixed(2), fit: { games: F.n, live: live.length } };
+  // What the browser needs to redo this fit as results arrive: history, the model's settings, and each team's unfaded roster term.
+  const refit = { hist: hist.map((g) => [g.a, g.b, g.ga, g.gb, g.date, g.year, g.host ?? null]), params: MODEL, start, priors: cfgR.priors, proxy: cfgR.proxy ?? {}, roster: Object.fromEntries(codes.map((c) => [c, +roster[c].toFixed(4)])), hostCode: input.hostCode };
+  return { teams: out, T: +T.T.toFixed(2), fit: { games: T.n, liveGames: live.length }, refit };
 }
 
 /** Finished games: Wikipedia's tournament page first, then config/wjc/results.json (which wins if both have a game). */
@@ -105,5 +101,5 @@ export async function forecast(wjc, { sims = 20000 } = {}) {
   const sim = simulate({ teams: cfg.teams, schedule: cfg.schedule, ratings: ratingOf, results: res.results, playoffResults: res.playoffResults, T: R.T, sims });
   for (const c of Object.keys(sim.odds)) Object.assign(sim.odds[c], { ...R.teams[c] });
   const backtest = await readJson(path.join(CONFIG, "wjc", "backtest.json"), null);
-  return { ...sim, backtest, model: { ...MODEL, ...R.fit }, ratings: R.teams, results: res.results, playoffResults: res.playoffResults, resultsSource: res.source, built: new Date().toISOString() };
+  return { ...sim, backtest, model: { ...MODEL, ...R.fit }, refit: R.refit, ratings: R.teams, results: res.results, playoffResults: res.playoffResults, resultsSource: res.source, built: new Date().toISOString() };
 }
